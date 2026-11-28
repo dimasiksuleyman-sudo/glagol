@@ -28,7 +28,7 @@ export interface Tour {
 export const TOURS: Tour[] = [
   { id: "dictate", route: "/dictation", target: "hotkey", title: "helpDictateTitle", steps: "helpDictateSteps", hint: "helpDictateHint", tip: "helpDictateTip" },
   { id: "speed", route: "/settings/dictation", target: "speed", fallback: "speech-mode", title: "helpSpeedTitle", steps: "helpSpeedSteps", hint: "helpSpeedHint", tip: "helpSpeedTip" },
-  { id: "gigaam_onnx", route: "/settings/dictation", target: "gigaam-onnx", fallback: "speech-mode", title: "helpOnnxTitle", steps: "helpOnnxSteps", hint: "helpOnnxHint", tip: "helpOnnxTip" },
+  { id: "gigaam_onnx", route: "/settings/dictation", target: "models", fallback: "speech-mode", title: "helpOnnxTitle", steps: "helpOnnxSteps", hint: "helpOnnxHint", tip: "helpOnnxTip" },
   { id: "microphone", route: "/dictation", target: "microphone", title: "helpMicrophoneTitle", steps: "helpMicrophoneSteps", hint: "helpMicrophoneHint", tip: "helpMicrophoneTip" },
   { id: "insert_mode", route: "/dictation", target: "insert-mode", title: "helpInsertModeTitle", steps: "helpInsertModeSteps", hint: "helpInsertModeHint", tip: "helpInsertModeTip" },
   { id: "history", route: "/dictation", target: "history", title: "helpHistoryTitle", steps: "helpHistorySteps", hint: "helpHistoryHint", tip: "helpHistoryTip" },

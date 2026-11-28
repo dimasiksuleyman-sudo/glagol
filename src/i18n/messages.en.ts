@@ -218,7 +218,7 @@ export const messages = {
   "Go to Settings →": "Go to Settings →",
   "Preparing local speech…": "Preparing local speech…",
   "Preparing local speech": "Preparing local speech",
-  "Verifying files and loading the model. A full integrity check runs every 30 days and may take longer.": "Verifying files and loading the model. A full integrity check runs every 30 days and may take longer.",
+  "Verifying files and loading the model. This may take some time.": "Verifying files and loading the model. This may take some time.",
   "Text": "Text",
   "Opening…": "Opening…",
   "Paste the text you want to read aloud.": "Paste the text you want to read aloud.",

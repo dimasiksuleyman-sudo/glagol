@@ -388,13 +388,13 @@ export function DictationSection() {
               </div>
             </details>
           </div>}
-          <details className="rounded-lg border" open={!activeLocalModel} data-tour="models">
-            <summary className="cursor-pointer p-4 font-medium">{t("Manage models")}</summary>
+          <details className="rounded-lg border" open={!activeLocalModel}>
+            <summary className="cursor-pointer p-4 font-medium" data-tour="models">{t("Manage models")}</summary>
             <div className="space-y-3 px-4 pb-4">
               <p className="text-sm text-muted-foreground">{t("Download a model once to recognize speech offline on this computer. Glagol updates preserve downloaded models.")}</p>
               {visibleModels.map(m => {
                 const selected = active === "local" && activeModel === m.id && m.installed && m.download_bytes === 0;
-                return <div key={m.id} data-tour={m.id === onnxId ? "gigaam-onnx" : undefined} className="rounded-md border p-3 space-y-2">
+                return <div key={m.id} className="rounded-md border p-3 space-y-2">
                   <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">{m.name}</span><span className="text-sm text-muted-foreground">{size(m.bytes)}{selected ? t(" · In use") : m.installed ? t(" · Downloaded") : ""}</span></div>
                   <p className="text-xs text-muted-foreground">{m.description}</p>
                   {m.download_bytes > 0 && <p className="text-xs text-muted-foreground">{t("downloadRequired", { size: new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 1 }).format(m.download_bytes / 1_000_000) })}</p>}

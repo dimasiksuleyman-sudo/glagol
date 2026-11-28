@@ -269,7 +269,7 @@ export function Synthesize() {
                 {t("Preparing local speech…")}{" "}</div>
               <Progress aria-label={t("Preparing local speech")} />
               <p className="text-muted-foreground text-xs">
-                {t("Verifying files and loading the model. A full integrity check runs every 30 days and may take longer.")}{" "}</p>
+                {t("Verifying files and loading the model. This may take some time.")}{" "}</p>
             </div>
           )}
           {status?.error && <p role="alert" className="text-destructive text-sm">{status.error}</p>}

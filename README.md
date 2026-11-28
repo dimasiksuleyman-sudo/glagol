@@ -56,7 +56,7 @@ local dictation. Upgrades retain modes, server addresses, credentials and voices
   a selectable thread count and a one-click recommendation for the computer's hardware. Independent office-server and cloud profiles remain available.
   Choosing local recognition activates the selected model if its files are ready.
   Otherwise the settings show an action next to the mode selector.
-- **GigaAM v4 ONNX pilot.** In Russian local dictation, select `GigaAM v4 · CTC ONNX (INT8)` to test CPU recognition. The model and runtime download when selected. Use the same model picker to return to GigaAM v3 CTC.
+- **GigaAM v4 ONNX.** Choose `GigaAM v4 · CTC ONNX (INT8)` for Russian offline dictation with punctuation on the CPU. The model and runtime download when selected. **Help → Switch dictation models** shows where to select v4 or switch back to v3 CTC.
 - Optional offline Qwen3-TTS synthesis (Apache 2.0, commercial use allowed): a lively
   voice with natural intonation for Russian and English, best with a graphics card;
   Glagol adapts to the card's memory and falls back to the processor.
@@ -207,7 +207,7 @@ the development machine; importing pinned files was exercised separately.
   с настраиваемым числом потоков и рекомендацией под железо компьютера в один клик. Сохраняются отдельные офисный и облачный профили.
   При выборе локального распознавания готовая модель сразу становится активной.
   Если нужны файлы модели, действие появится рядом с выбором режима.
-- **Пилот GigaAM v4 ONNX.** В русской локальной диктовке выберите `GigaAM v4 · CTC ONNX (INT8)` для проверки распознавания на CPU. Веса и движок скачиваются по выбору. Вернуться на GigaAM v3 CTC можно через тот же список моделей.
+- **GigaAM v4 ONNX.** Выберите `GigaAM v4 · CTC ONNX (INT8)` для русской офлайн-диктовки с пунктуацией на CPU. Веса и движок скачиваются по выбору. **Справка → Переключить модель диктовки** показывает, где выбрать v4 или вернуться к v3 CTC.
 - Необязательная офлайн-озвучка Qwen3-TTS (Apache 2.0, коммерческое использование
   разрешено): живой голос с естественной интонацией для русского и английского, лучше
   с видеокартой; Глагол подстраивается под её память и переходит на процессор.

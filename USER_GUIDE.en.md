@@ -131,8 +131,9 @@ files are rejected. Removing a language model removes its acknowledgement but ke
 the other model, shared runtime and library. Conditions are acknowledged per model.
 
 A full-verification receipt lasts 30 days. Expiry, changes to key files or a worker
-failure trigger full verification. Opening Synthesize preloads the selected model;
-status shows preparation. Warm models unload after 15 idle minutes or on exit.
+failure trigger full verification. Opening Synthesize preloads the selected model
+and shows its status. Preparation may take some time. Warm models unload after
+15 idle minutes or on exit.
 Installed local synthesis works offline. This is process isolation, not an OS sandbox.
 
 If you only dictate, turn off the Text to speech switch in Settings → Text to speech. Glagol then stops verifying Silero files at startup and preloading
@@ -266,11 +267,12 @@ The previous recognition mode remains active until the model is ready.
 Edits to server and cloud profiles also show the notice and a save or connect
 button. Drafts stay available while you switch between Settings tabs.
 
-**Try GigaAM v4 ONNX.** Select Russian and **On this computer**, then open
+**Use GigaAM v4 ONNX.** Select Russian and **On this computer**, then open
 **Manage models** and choose **Download and use** for **GigaAM v4 · CTC ONNX (INT8)**
-(about 259 MB on first use). The pilot uses the CPU and the same dictation shortcuts.
-Choose **GigaAM v3 · CTC** in the model picker to switch back. For a comparison,
-use the same phrases and read timings in **Settings → General → Diagnostics**.
+(about 259 MB on first use). It uses the CPU and the same dictation shortcuts.
+Choose **GigaAM v3 · CTC** in the model picker to switch back. In **Help → Switch
+dictation models**, select **Show** to open the picker. For a comparison, use the
+same phrases and read timings in **Settings → General → Diagnostics**.
 
 **Saved model availability.** In Settings → Dictation, select a saved Organization
 server or Cloud service profile and click **Check saved model**. Glagol reads only
