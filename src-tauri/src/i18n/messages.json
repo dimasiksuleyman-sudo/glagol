@@ -1,5 +1,21 @@
 [
   {
+    "en": "Experimental Russian dictation on the processor.",
+    "ru": "Экспериментальная русская диктовка на процессоре."
+  },
+  {
+    "en": "The GigaAM v4 ONNX worker could not start. Verify the pilot files or select GigaAM v3.",
+    "ru": "Не удалось запустить GigaAM v4 ONNX. Проверьте файлы модели или выберите GigaAM v3."
+  },
+  {
+    "en": "The GigaAM v4 ONNX worker stopped. Try the dictation again or select GigaAM v3.",
+    "ru": "Модуль GigaAM v4 ONNX остановился. Повторите диктовку или выберите GigaAM v3."
+  },
+  {
+    "en": "Not enough disk space for the GigaAM v4 ONNX pilot.",
+    "ru": "Недостаточно места для модели GigaAM v4 ONNX."
+  },
+  {
     "en": "Too many audio files for one backup.",
     "ru": "Слишком много аудиофайлов для одной резервной копии."
   },

@@ -110,6 +110,11 @@ pub enum SttError {
 /// the (generic, non-dyn) pipeline needs.
 #[allow(async_fn_in_trait)]
 pub trait SttProvider {
+    /// Only a local, catalog-pinned identifier may appear in timing logs.
+    fn diagnostic_model(&self) -> Option<&str> {
+        None
+    }
+
     /// Transcribe a single WAV clip. `lang` is `Some("ru")`/`Some("en")` to
     /// pin the recognition language, or `None` for auto-detect (the provider
     /// receives no `language` field in that case).
@@ -150,6 +155,13 @@ impl SttBackend {
 }
 
 impl SttProvider for SttBackend {
+    fn diagnostic_model(&self) -> Option<&str> {
+        match self {
+            Self::Local(provider) => provider.diagnostic_model(),
+            _ => None,
+        }
+    }
+
     async fn transcribe(
         &self,
         wav_bytes: Vec<u8>,

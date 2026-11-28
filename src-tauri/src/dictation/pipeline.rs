@@ -403,6 +403,7 @@ where
     // Stop + finalize. Either branch above converges here. Latency is measured
     // from here: it is what the user waits for after releasing the shortcut.
     let released_at = Instant::now();
+    let diagnostic_model = deps.provider.diagnostic_model();
     let pcm = match deps.recorder.stop().await {
         Ok(pcm) => pcm,
         Err(e) => return fail(&deps, recorder_error_to_user_facing_ru(&e)),
@@ -418,6 +419,14 @@ where
     );
     if let Some(reason) = discard_reason(pcm.duration_ms, rms) {
         tracing::debug!(?reason, "dictation clip discarded before transcription");
+        if let Some(model) = diagnostic_model {
+            tracing::info!(
+                model,
+                ?reason,
+                duration_ms = pcm.duration_ms,
+                "local dictation discarded"
+            );
+        }
         return discard(&deps, reason);
     }
 
@@ -434,6 +443,14 @@ where
     {
         Ok(t) => t.text,
         Err(e) => {
+            if let Some(model) = diagnostic_model {
+                tracing::warn!(
+                    model,
+                    duration_ms = pcm.duration_ms,
+                    stt_ms = stt_started.elapsed().as_millis() as u64,
+                    "local dictation recognition failed"
+                );
+            }
             tracing::debug!(
                 stop_ms,
                 stt_ms = stt_started.elapsed().as_millis() as u64,
@@ -458,6 +475,9 @@ where
     };
     if text.is_empty() {
         tracing::debug!("provider returned empty transcript; discarding");
+        if let Some(model) = diagnostic_model {
+            tracing::info!(model, reason = ?DiscardReason::EmptyTranscript, duration_ms = pcm.duration_ms, "local dictation discarded");
+        }
         return discard(&deps, DiscardReason::EmptyTranscript);
     }
 
@@ -474,6 +494,17 @@ where
         tokio::task::spawn_blocking(move || insert_transcript(&inserter, &clipboard, &owned, mode))
             .await;
 
+    if let Some(model) = diagnostic_model {
+        tracing::info!(
+            model,
+            duration_ms = pcm.duration_ms,
+            stt_ms,
+            insert_ms = insert_started.elapsed().as_millis() as u64,
+            release_to_text_ms = released_at.elapsed().as_millis() as u64,
+            outcome = ?delivery.as_ref().ok(),
+            "local dictation result"
+        );
+    }
     tracing::debug!(
         duration_ms = pcm.duration_ms,
         stop_ms,

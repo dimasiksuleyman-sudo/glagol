@@ -1,5 +1,6 @@
 export const messages = {
   "System default": "System default",
+  "The GigaAM v4 ONNX pilot uses the processor.": "The GigaAM v4 ONNX pilot uses the processor.",
   "(unavailable)": "(unavailable)",
   "Inserted": "Inserted",
   "Copied": "Copied",

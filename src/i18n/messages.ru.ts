@@ -1,6 +1,7 @@
 import type { messages as en } from "./messages.en";
 export const messages: {[K in keyof typeof en]: string} = {
   "System default": "Системный по умолчанию",
+  "The GigaAM v4 ONNX pilot uses the processor.": "В пилоте GigaAM v4 ONNX распознавание выполняется на процессоре.",
   "(unavailable)": "(недоступно)",
   "Inserted": "Вставлено",
   "Copied": "Скопировано",

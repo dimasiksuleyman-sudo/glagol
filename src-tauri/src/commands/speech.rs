@@ -498,6 +498,9 @@ pub async fn save_speech_settings(
             }
         }
         *state.stt_key_validated.lock().await = false;
+        if profile.mode != Mode::Local || profile.model != crate::stt::local::onnx::ID {
+            models.close_onnx().await;
+        }
         if profile.mode != Mode::Local {
             let models = models.clone();
             tauri::async_runtime::spawn_blocking(move || {

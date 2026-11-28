@@ -11,6 +11,14 @@ the per-session master logs under [`docs/day-logs/`](docs/day-logs/).
 
 ## [Unreleased]
 
+## [v0.8.0] — 2026-11-28
+
+[Release notes / Заметки о выпуске](docs/releases/v0.8.0.md).
+
+### Added
+
+- Optional CPU pilot for Russian offline dictation with GigaAM v4 CTC ONNX INT8. Choose it in Settings → Dictation. Local timing and delivery logs include the selected model and outcome. / Пилот русской офлайн-диктовки на CPU с GigaAM v4 CTC ONNX INT8. Модель выбирается в «Настройки» → «Диктовка». В журнале местные замеры и исход вставки помечены идентификатором модели.
+
 ### Fixed
 
 - Both dictation shortcuts insert at the caret in the Glagol editor. If no editable field has focus, the text is copied to the clipboard (GL-016). / Оба хоткея вставляют диктовку в поле Глагола на месте курсора. Если активного поля нет, текст копируется в буфер (GL-016).

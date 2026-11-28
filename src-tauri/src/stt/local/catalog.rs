@@ -54,6 +54,7 @@ pub const MODELS: [Model; 2] = [
 pub fn model(id: &str) -> Result<&'static Model, String> {
     MODELS
         .iter()
+        .chain([&super::onnx::MODEL])
         .find(|m| m.id == id)
         .ok_or_else(|| "Неизвестная локальная модель.".into())
 }

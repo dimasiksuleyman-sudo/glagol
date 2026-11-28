@@ -41,7 +41,11 @@ impl Worker {
         command
             .arg("--moonshine-worker")
             .arg(root)
-            .arg(std::process::id().to_string())
+            .arg(std::process::id().to_string());
+        Self::spawn(command, cancel).await
+    }
+    pub(crate) async fn spawn(mut command: Command, cancel: &AtomicBool) -> Result<Self, String> {
+        command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -133,6 +137,28 @@ impl Drop for Worker {
 pub fn child_main(root: &Path, parent: u32) -> Result<(), String> {
     watch_parent(parent)?;
     let mut engine = Engine::open(root)?;
+    let mut sample_count = 0usize;
+    serve(|request| match request {
+        Request::Begin => {
+            sample_count = 0;
+            engine.begin()?;
+            Ok(String::new())
+        }
+        Request::Audio { samples } => {
+            sample_count += samples.len();
+            if sample_count > 16000 * 60 {
+                return Err("Invalid worker audio".into());
+            }
+            engine.audio(&samples)?;
+            Ok(String::new())
+        }
+        Request::Finish => engine.finish(),
+    })
+}
+
+pub(crate) fn serve(
+    mut handle: impl FnMut(Request) -> Result<String, String>,
+) -> Result<(), String> {
     let stdin = std::io::stdin();
     let mut input = stdin.lock();
     let stdout = std::io::stdout();
@@ -146,7 +172,6 @@ pub fn child_main(root: &Path, parent: u32) -> Result<(), String> {
             .map_err(|e| e.to_string())
     };
     reply(&mut output, "")?;
-    let mut sample_count = 0usize;
     loop {
         let mut bytes = Vec::new();
         use std::io::Read;
@@ -162,25 +187,12 @@ pub fn child_main(root: &Path, parent: u32) -> Result<(), String> {
         }
         let request: Request =
             serde_json::from_slice(&bytes).map_err(|_| "Invalid worker request")?;
-        let text = match request {
-            Request::Begin => {
-                sample_count = 0;
-                engine.begin()?;
-                String::new()
+        if let Request::Audio { samples } = &request {
+            if samples.len() > 4096 || samples.iter().any(|s| !s.is_finite() || s.abs() > 1.01) {
+                return Err("Invalid worker audio".into());
             }
-            Request::Audio { samples } => {
-                sample_count += samples.len();
-                if samples.len() > 4096
-                    || sample_count > 16000 * 60
-                    || samples.iter().any(|s| !s.is_finite() || s.abs() > 1.01)
-                {
-                    return Err("Invalid worker audio".into());
-                }
-                engine.audio(&samples)?;
-                String::new()
-            }
-            Request::Finish => engine.finish()?,
-        };
+        }
+        let text = handle(request)?;
         reply(&mut output, &text)?;
     }
 }

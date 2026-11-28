@@ -3,30 +3,104 @@
   "id": "gigaam-v4",
   "title": "GigaAM v4 для локальной диктовки: сравнение и внедрение",
   "status": "active",
-  "next": "G1",
+  "next": "G9",
   "reason": null,
-  "claim": null,
+  "claim": {
+    "owner": "Codex",
+    "at": "2026-11-28T23:47:42.922Z",
+    "branch": "codex/gigaam-v4-g9"
+  },
   "links": [
     "docs/workstreams/gigaam-v4/README.md",
     "docs/workstreams/gigaam-v4/log.md",
-    "docs/local-dictation-runtime.md"
+    "docs/local-dictation-runtime.md",
+    "docs/workstreams/gigaam-v4/G1-windows.md",
+    "docs/workstreams/gigaam-v4/G2-corpus.md",
+    "docs/workstreams/gigaam-v4/G3-results.md",
+    "docs/workstreams/gigaam-v4/G6-onnx.md",
+    "docs/workstreams/gigaam-v4/G7-pilot.md"
   ],
   "steps": [
     {
       "id": "G1",
       "title": "Зафиксировать кандидатов, лицензии и путь запуска на Windows",
-      "status": "pending",
+      "status": "done",
       "depends_on": [],
       "required": [
         "sources",
         "compatibility"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "sources",
+          "status": "PASS",
+          "method": "manual",
+          "command": "Сверка HF API с LFS, LICENSE, каталога Глагола, GitHub Releases, задачи №279 и исходников энкодера",
+          "cwd": ".",
+          "at": "2026-11-28T22:02:17.505Z",
+          "environment": {
+            "os": "Windows x64",
+            "sources": "Hugging Face API, GitHub API, Git"
+          },
+          "exit_code": null,
+          "output": "MIT и закреплённые ревизии подтверждены. В v0.5.1 сохраняется Conformer. Порт Zapformer для RNN-T на 4d860cd.",
+          "evidence": "docs/workstreams/gigaam-v4/G1-windows.md"
+        },
+        {
+          "id": "compatibility",
+          "status": "PASS",
+          "method": "command",
+          "command": "& \"$d/build-cpu/bin/Release/transcribe-cli.exe\" -m \"$d/gigaam-v4-e2e-rnnt-Q8_0.gguf\" --backend cpu --threads 4 -o \"$d/v4-rnnt-cpu.txt\" \"$d/example.wav\"",
+          "cwd": ".",
+          "at": "2026-11-28T22:02:17.505Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U",
+            "toolchain": "CMake 4.2.3, MSVC 19.44.35228.0",
+            "runtime": "transcribe.cpp 0.4.1 / 4d860cd (консервативный x64)"
+          },
+          "exit_code": 0,
+          "output": "backend: CPU, name: GigaAM v4 E2E-RNN-T, UTF-8 output bytes: 288",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "ctc-reference",
+          "status": "PASS",
+          "method": "command",
+          "command": "& \"$d/ref/Scripts/python.exe\" \"$d/run-ctc.py\" \"$d/official-ctc\" \"$d/example.wav\"",
+          "cwd": ".",
+          "at": "2026-11-28T22:02:17.505Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U",
+            "runtime": "Python 3.12.10, PyTorch 2.9.1+cpu, Transformers 4.57.6"
+          },
+          "exit_code": 0,
+          "output": "Official CTC E2E UTF-8 bytes: 290",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "vulkan-configure",
+          "status": "FAIL",
+          "method": "command",
+          "command": "& $c -S \"$d/src\" -B \"$d/build-vulkan\" -G \"Visual Studio 17 2022\" -A x64 -DTRANSCRIBE_BUILD_TESTS=OFF -DTRANSCRIBE_BUILD_SHARED=ON -DTRANSCRIBE_X86_CONSERVATIVE=ON -DTRANSCRIBE_VULKAN=ON",
+          "cwd": ".",
+          "at": "2026-11-28T22:02:17.505Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "gpu": "AMD Radeon (TM) Graphics",
+            "toolchain": "CMake 4.2.3, MSVC 19.44.35228.0"
+          },
+          "exit_code": 1,
+          "output": "Could NOT find Vulkan (missing: Vulkan_LIBRARY Vulkan_INCLUDE_DIR glslc)",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        }
+      ]
     },
     {
       "id": "G2",
       "title": "Воспроизвести v3 и проверить эквивалентность доступных вариантов v4",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "G1"
       ],
@@ -34,12 +108,77 @@
         "baseline",
         "reference"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "baseline",
+          "status": "PASS",
+          "method": "command",
+          "command": "& $p $probe $d native v3-ctc 0.2.3 $dll \"$v3/gigaam-v3-e2e-ctc-Q8_0.gguf\", затем & $p $probe $d native v3-rnnt 0.2.3 $dll \"$d/gigaam-v3-e2e-rnnt-Q8_0.gguf\"",
+          "cwd": ".",
+          "at": "2026-11-28T22:12:48.267Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U, 4 потока",
+            "python": "Python 3.12.10"
+          },
+          "exit_code": 0,
+          "output": "v3-ctc и v3-rnnt: 10 clips, 0 clips with errors в каждом запуске",
+          "evidence": "docs/workstreams/gigaam-v4/G2-corpus.md"
+        },
+        {
+          "id": "reference",
+          "status": "PASS",
+          "method": "command",
+          "command": "& $p $probe $d compare v4-q8 v4-reference после обоих запусков RNN-T и запуска official v4-ctc",
+          "cwd": ".",
+          "at": "2026-11-28T22:12:48.267Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U, 4 потока",
+            "python": "Python 3.12.10"
+          },
+          "exit_code": 0,
+          "output": "Нативная и эталонная v4 RNN-T: 9/10 дословных совпадений, одна буква в mixed. Эталонная CTC обработала 10 WAV, на тишине выдала букву.",
+          "evidence": "docs/workstreams/gigaam-v4/G2-corpus.md"
+        },
+        {
+          "id": "native-ctc",
+          "status": "BLOCKED",
+          "method": "command",
+          "command": "Проверить вывод нативной v4 CTC на том же PCM",
+          "cwd": ".",
+          "at": "2026-11-28T22:12:48.267Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U, 4 потока",
+            "python": "Python 3.12.10"
+          },
+          "exit_code": null,
+          "output": "В протестированном порте Zapformer есть RNN-T. Нужен порт CTC с подходящим GGUF.",
+          "evidence": "docs/workstreams/gigaam-v4/G2-corpus.md"
+        },
+        {
+          "id": "vulkan",
+          "status": "BLOCKED",
+          "method": "command",
+          "command": "Повторить сравнение нативной RNN-T на Vulkan",
+          "cwd": ".",
+          "at": "2026-11-28T22:12:48.267Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U, 4 потока",
+            "python": "Python 3.12.10"
+          },
+          "exit_code": null,
+          "output": "На машине отсутствует Vulkan SDK, CMake-проверка G1 вернула ошибку.",
+          "evidence": "docs/workstreams/gigaam-v4/G1-windows.md"
+        }
+      ]
     },
     {
       "id": "G3",
       "title": "Измерить качество и задержку и принять решение о пилоте",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "G2"
       ],
@@ -47,12 +186,67 @@
         "comparison",
         "decision"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "comparison",
+          "status": "PASS",
+          "method": "command",
+          "command": "& $p $score $d quality q-v3-ctc q-v3-rnnt q-v3-ctc-new q-v4-rnnt q-v4-ctc; & $p $score $d quality q-v3-ctc-vk q-v4-rnnt-vk; & $p $score $d latency по девяти завершённым запускам из отчёта",
+          "cwd": ".",
+          "at": "2026-11-28T22:55:31.166Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U AVX2",
+            "gpu": "AMD Radeon iGPU, Vulkan0",
+            "threads": "4",
+            "python": "3.12.10"
+          },
+          "exit_code": 0,
+          "output": "На 504 словах v3 CTC и v4 RNN-T: WER 3,37% и 3,57% (CPU), 3,17% и 3,77% (Vulkan). Медианы RTF 0,0759 и 0,0862 (CPU), 0,0337 и 0,0628 (Vulkan).",
+          "evidence": "docs/workstreams/gigaam-v4/G3-results.md"
+        },
+        {
+          "id": "decision",
+          "status": "PASS",
+          "method": "manual",
+          "command": "Оценить выигрыш по качеству и задержке относительно установленной v3 CTC",
+          "cwd": ".",
+          "at": "2026-11-28T22:55:31.166Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U AVX2",
+            "gpu": "AMD Radeon iGPU, Vulkan0",
+            "threads": "4",
+            "python": "3.12.10"
+          },
+          "exit_code": null,
+          "output": "Пилот v4 RNN-T закрыт, оставляем v3 CTC рекомендованной. Нативной v4 CTC пока нет.",
+          "evidence": "docs/workstreams/gigaam-v4/G3-results.md"
+        },
+        {
+          "id": "legacy-hardware",
+          "status": "NOT_RUN",
+          "method": "manual",
+          "command": "Повторить сравнение на старом ПК без AVX2",
+          "cwd": ".",
+          "at": "2026-11-28T22:55:31.166Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U AVX2",
+            "gpu": "AMD Radeon iGPU, Vulkan0",
+            "threads": "4",
+            "python": "3.12.10"
+          },
+          "exit_code": null,
+          "output": "Старый ПК недоступен в этой сессии.",
+          "evidence": "docs/workstreams/gigaam-v4/G3-results.md"
+        }
+      ]
     },
     {
       "id": "G4",
       "title": "Подключить выбранную модель в локальную диктовку",
-      "status": "pending",
+      "status": "cancelled",
       "depends_on": [
         "G3"
       ],
@@ -62,12 +256,13 @@
         "artifacts",
         "regression"
       ],
-      "checks": []
+      "checks": [],
+      "reason": "G3 не показал пользы внедрения текущего нативного кандидата. v3 CTC сохранена."
     },
     {
       "id": "G5",
       "title": "Проверить диктовку на Windows и оформить решение о поставке",
-      "status": "pending",
+      "status": "cancelled",
       "depends_on": [
         "G4"
       ],
@@ -75,6 +270,193 @@
         "windows",
         "docs",
         "handoff"
+      ],
+      "checks": [],
+      "reason": "Внедрение G4 отменено по результатам G3. Кандидат на поставку отсутствует."
+    },
+    {
+      "id": "G6",
+      "title": "Проверить v4 CTC ONNX INT8 на Windows",
+      "status": "done",
+      "depends_on": [
+        "G3"
+      ],
+      "required": [
+        "onnx-run",
+        "comparison"
+      ],
+      "checks": [
+        {
+          "id": "onnx-run",
+          "status": "PASS",
+          "method": "command",
+          "command": "& $p $probe $d --repeats 3 onnx l-onnx-v4-ctc $o; & $p $probe $d --corpus \"$d/g3-corpus\" onnx q-onnx-v4-ctc $o",
+          "cwd": ".",
+          "at": "2026-11-28T23:14:10.726Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U, 4 потока",
+            "runtime": "sherpa-onnx 2.0.3, ONNX Runtime 1.28.2, Python 3.12.10"
+          },
+          "exit_code": 0,
+          "output": "На Windows выполнены 10 контрольных WAV и 24 WAV для WER, 0 clips with errors.",
+          "evidence": "docs/workstreams/gigaam-v4/G6-onnx.md"
+        },
+        {
+          "id": "comparison",
+          "status": "PASS",
+          "method": "command",
+          "command": "& $p $score $d latency l-onnx-v3-cpu l-onnx-v3-vk l-onnx-v4-ctc; & $p $score $d quality q-v3-ctc q-v3-ctc-vk q-v4-ctc q-onnx-v4-ctc",
+          "cwd": ".",
+          "at": "2026-11-28T23:14:10.726Z",
+          "environment": {
+            "os": "Windows 26H2 x64 (26300.9974)",
+            "cpu": "AMD Ryzen 7 7730U, 4 потока",
+            "runtime": "sherpa-onnx 2.0.3, ONNX Runtime 1.28.2, Python 3.12.10"
+          },
+          "exit_code": 0,
+          "output": "RTF 0,0328 (v4 ONNX CPU) против 0,0771 (v3 CPU), WER 3,77% (v4 ONNX) против 3,37% (v3 CPU, G3).",
+          "evidence": "docs/workstreams/gigaam-v4/G6-onnx.md"
+        }
+      ]
+    },
+    {
+      "id": "G7",
+      "title": "Подготовить Windows-сборку для пилота ONNX CPU",
+      "status": "done",
+      "depends_on": [
+        "G6"
+      ],
+      "required": [
+        "windows-native",
+        "gates",
+        "package"
+      ],
+      "checks": [
+        {
+          "id": "windows-native",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml native_onnx_pilot_process -- --ignored --nocapture",
+          "cwd": ".",
+          "at": "2026-11-28T23:36:29.305Z",
+          "environment": {
+            "os": "Windows 26H2 x64",
+            "cpu": "AMD Ryzen 7 7730U",
+            "rust": "Rust 1.98.1 MSVC",
+            "node": "Node v24.19.0, pnpm 12.4.1"
+          },
+          "exit_code": 0,
+          "output": "ONNX PILOT NATIVE PASS. LocalProvider и release worker, 42,64 с WAV, хвост сохранён, воркер восстановился после завершения.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "gates",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo fmt --manifest-path src-tauri/Cargo.toml --check, cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings, cargo test --locked --manifest-path src-tauri/Cargo.toml, pnpm exec tsc --noEmit, pnpm runbook:test",
+          "cwd": ".",
+          "at": "2026-11-28T23:36:29.305Z",
+          "environment": {
+            "os": "Windows 26H2 x64",
+            "cpu": "AMD Ryzen 7 7730U",
+            "rust": "Rust 1.98.1 MSVC",
+            "node": "Node v24.19.0, pnpm 12.4.1"
+          },
+          "exit_code": 0,
+          "output": "465 Rust passed, 7 ignored в общем прогоне. Native ONNX, v3 и Moonshine проверены отдельно. 53 runbook tests passed.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "package",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm tauri build",
+          "cwd": ".",
+          "at": "2026-11-28T23:36:29.305Z",
+          "environment": {
+            "os": "Windows 26H2 x64",
+            "cpu": "AMD Ryzen 7 7730U",
+            "rust": "Rust 1.98.1 MSVC",
+            "node": "Node v24.19.0, pnpm 12.4.1"
+          },
+          "exit_code": 0,
+          "output": "Finished 1 bundle, NSIS 10803289 bytes, SHA-256 be6138ebb390185cf52ae52c5494240df2dfd407eb8562d85beb8ba6b46888eb.",
+          "evidence": "docs/workstreams/gigaam-v4/G7-pilot.md"
+        }
+      ]
+    },
+    {
+      "id": "G8",
+      "title": "Проверить живую диктовку и принять решение о выпуске",
+      "status": "done",
+      "depends_on": [
+        "G7"
+      ],
+      "required": [
+        "manual",
+        "decision"
+      ],
+      "checks": [
+        {
+          "id": "manual",
+          "status": "PASS",
+          "method": "manual",
+          "command": "Живая диктовка произнесённой фразы в ONNX-пилоте, оценка текста пользователем",
+          "cwd": ".",
+          "at": "2026-11-28T23:47:42.922Z",
+          "environment": {
+            "source": "Отчёт пользователя",
+            "build": "Локальная Windows-сборка пилота G7"
+          },
+          "exit_code": null,
+          "output": "Пользователь подтвердил корректную пунктуацию и оценил v4 выше v3 на своей фразе.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "decision",
+          "status": "PASS",
+          "method": "manual",
+          "command": "Получить решение пользователя по итогу живой проверки",
+          "cwd": ".",
+          "at": "2026-11-28T23:47:42.922Z",
+          "environment": {
+            "source": "Отчёт пользователя",
+            "build": "Локальная Windows-сборка пилота G7"
+          },
+          "exit_code": null,
+          "output": "Пользователь поручил выпустить проверенную версию. ONNX остаётся опциональной для русской диктовки.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "two-days",
+          "status": "NOT_RUN",
+          "method": "manual",
+          "command": "Собрать двухдневные логи и отдельно сверить оба хоткея и окна",
+          "cwd": ".",
+          "at": "2026-11-28T23:47:42.922Z",
+          "environment": {
+            "source": "Отчёт пользователя",
+            "build": "Локальная Windows-сборка пилота G7"
+          },
+          "exit_code": null,
+          "output": "Двухдневной статистики не получено. Решение о выпуске принято пользователем по живому прогону.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        }
+      ]
+    },
+    {
+      "id": "G9",
+      "title": "Подготовить и опубликовать Glagol 0.8.0 с GigaAM v4 ONNX",
+      "status": "in_progress",
+      "depends_on": [
+        "G8"
+      ],
+      "required": [
+        "package",
+        "ci",
+        "signature",
+        "published"
       ],
       "checks": []
     }
