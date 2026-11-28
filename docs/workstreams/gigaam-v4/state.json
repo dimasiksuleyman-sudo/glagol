@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "id": "gigaam-v4",
+  "title": "GigaAM v4 для локальной диктовки: сравнение и внедрение",
+  "status": "active",
+  "next": "G1",
+  "reason": null,
+  "claim": null,
+  "links": [
+    "docs/workstreams/gigaam-v4/README.md",
+    "docs/workstreams/gigaam-v4/log.md",
+    "docs/local-dictation-runtime.md"
+  ],
+  "steps": [
+    {
+      "id": "G1",
+      "title": "Зафиксировать кандидатов, лицензии и путь запуска на Windows",
+      "status": "pending",
+      "depends_on": [],
+      "required": [
+        "sources",
+        "compatibility"
+      ],
+      "checks": []
+    },
+    {
+      "id": "G2",
+      "title": "Воспроизвести v3 и проверить эквивалентность доступных вариантов v4",
+      "status": "pending",
+      "depends_on": [
+        "G1"
+      ],
+      "required": [
+        "baseline",
+        "reference"
+      ],
+      "checks": []
+    },
+    {
+      "id": "G3",
+      "title": "Измерить качество и задержку и принять решение о пилоте",
+      "status": "pending",
+      "depends_on": [
+        "G2"
+      ],
+      "required": [
+        "comparison",
+        "decision"
+      ],
+      "checks": []
+    },
+    {
+      "id": "G4",
+      "title": "Подключить выбранную модель в локальную диктовку",
+      "status": "pending",
+      "depends_on": [
+        "G3"
+      ],
+      "required": [
+        "rust",
+        "frontend",
+        "artifacts",
+        "regression"
+      ],
+      "checks": []
+    },
+    {
+      "id": "G5",
+      "title": "Проверить диктовку на Windows и оформить решение о поставке",
+      "status": "pending",
+      "depends_on": [
+        "G4"
+      ],
+      "required": [
+        "windows",
+        "docs",
+        "handoff"
+      ],
+      "checks": []
+    }
+  ]
+}
