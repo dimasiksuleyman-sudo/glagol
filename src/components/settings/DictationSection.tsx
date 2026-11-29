@@ -311,6 +311,8 @@ export function DictationSection() {
   const matchingServerModels = serverModels?.filter(id => id.toLowerCase().includes(modelQuery)) ?? [];
   const visibleServerModels = matchingServerModels.slice(0, MAX_VISIBLE_SERVER_MODELS);
   const ctc = models?.models.find(m => m.id === "gigaam-v3-e2e-ctc");
+  const onnxId = "gigaam-v4-ctc-onnx";
+  const onnxActive = active === "local" && activeModel === onnxId;
   const visibleModels = models?.models.filter(m => m.language === (preferences?.stt_language ?? "en") || m.installed) ?? [];
   const activeLocalModel = active === "local" ? models?.models.find(m => m.id === activeModel && m.installed && m.download_bytes === 0) : undefined;
   const recommendationApplied = !!engine && active === "local" && activeModel === engine.recommendation.model && engine.options.device === engine.recommendation.device;
@@ -351,7 +353,7 @@ export function DictationSection() {
           {activeLocalModel && <p className="text-sm" data-tour="active-model">{t("Model in use: {p0}", { p0: activeLocalModel.name })}</p>}
           {preferences?.stt_language === "ru" && engine && models?.supported && <div className="rounded-lg border p-4 space-y-3" data-tour="speed">
             <p className="font-medium">{t("Recognition speed")}</p>
-            {active === "local" && ctc && activeModel.startsWith("gigaam-") && (recommendationApplied
+            {active === "local" && ctc && activeModel.startsWith("gigaam-") && !onnxActive && (recommendationApplied
               ? <p className="text-xs text-muted-foreground" data-tour="recommendation">{t("Recommended settings for this computer are in use.")}</p>
               : <SpeedHint
                 tour="recommendation"
@@ -359,35 +361,35 @@ export function DictationSection() {
                 action={ctc.installed && ctc.download_bytes === 0 ? t("Apply recommendation") : t("Download CTC and apply ({p0})", { p0: size(ctc.download_bytes) })}
                 disabled={locked} onClick={() => void applyRecommendation()} />)}
             {recommendationApplied && engine.recommendation.kind === "slow_processor" && <p className="text-xs text-muted-foreground">{recommendationText}</p>}
-            <div className="space-y-2">
+            {onnxActive ? <p className="text-sm">{t("The GigaAM v4 ONNX pilot uses the processor.")}</p> : <div className="space-y-2">
               <Label htmlFor="stt-device">{t("Compute on")}</Label>
               <Select value={engine.options.device} onValueChange={device => void changeEngine({ device: device as LocalEngineOptions["device"] })} disabled={locked}>
                 <SelectTrigger id="stt-device" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="cpu">{t("Processor")}</SelectItem><SelectItem value="gpu">{t("Graphics card (Vulkan)")}</SelectItem></SelectContent>
               </Select>
-            </div>
+            </div>}
             {engine.backend && <p className="text-xs text-muted-foreground">{t("Now computing on: {p0}", { p0: engine.backend })}</p>}
-            {!engine.hardware_known && <p className="text-xs text-muted-foreground">{t("The graphics card is detected once the local engine has been loaded.")}</p>}
+            {!onnxActive && !engine.hardware_known && <p className="text-xs text-muted-foreground">{t("The graphics card is detected once the local engine has been loaded.")}</p>}
             {engine.recent_rtf !== null && <p className="text-xs text-muted-foreground">{t("Recent dictations: about {p0} s of waiting per 10 s of speech.", { p0: new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 1 }).format(engine.recent_rtf * 10) })}</p>}
             {engine.recent_rtf !== null && engine.recent_rtf > 0.5 && recommendationApplied && engine.recommendation.kind !== "slow_processor" && <p className="text-sm">{t("Recognition is still slow on this computer. An organization server or cloud service can be faster.")}</p>}
-            {engine.gpu_fallback && <p role="alert" className="text-sm text-destructive">{t("The graphics card could not be used, so the processor is used. Details are in the log.")}</p>}
+            {!onnxActive && engine.gpu_fallback && <p role="alert" className="text-sm text-destructive">{t("The graphics card could not be used, so the processor is used. Details are in the log.")}</p>}
             <details className="text-sm">
               <summary className="cursor-pointer text-muted-foreground">{t("Advanced")}</summary>
               <div className="mt-3 space-y-2">
-                <p className="text-xs text-muted-foreground">{t("For the Russian model. Try the graphics card on a computer with an older processor; if it fails, Glagol uses the processor.")}</p>
+                {!onnxActive && <p className="text-xs text-muted-foreground">{t("For the Russian model. Try the graphics card on a computer with an older processor; if it fails, Glagol uses the processor.")}</p>}
                 <Label htmlFor="stt-threads">{t("Processor threads")}</Label>
                 <Select value={String(engine.options.threads)} onValueChange={threads => void changeEngine({ threads: Number(threads) })} disabled={locked}>
                   <SelectTrigger id="stt-threads" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0">{t("Automatic ({p0})", { p0: engine.default_threads })}</SelectItem>
+                    <SelectItem value="0">{t("Automatic ({p0})", { p0: onnxActive ? 4 : engine.default_threads })}</SelectItem>
                     {Array.from({ length: Math.min(engine.logical_cpus, 64) }, (_, i) => i + 1).map(n => <SelectItem key={n} value={String(n)}>{String(n)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
             </details>
           </div>}
-          <details className="rounded-lg border" open={!activeLocalModel} data-tour="models">
-            <summary className="cursor-pointer p-4 font-medium">{t("Manage models")}</summary>
+          <details className="rounded-lg border" open={!activeLocalModel}>
+            <summary className="cursor-pointer p-4 font-medium" data-tour="models">{t("Manage models")}</summary>
             <div className="space-y-3 px-4 pb-4">
               <p className="text-sm text-muted-foreground">{t("Download a model once to recognize speech offline on this computer. Glagol updates preserve downloaded models.")}</p>
               {visibleModels.map(m => {

@@ -25,6 +25,12 @@ code change and a native smoke test on Windows x64.
   revision `f719d70812344f4d0fb8c11c0887b190501a7465`, 273,724,832 bytes.
 - Models are conversions of [Sber GigaAM](https://github.com/salute-developers/GigaAM),
   MIT licensed. Keep the upstream model license with redistributed weights.
+- Optional Russian CPU pilot: [GigaAM v4 CTC ONNX INT8](workstreams/gigaam-v4/G6-onnx.md).
+  The pinned sherpa-onnx 2.0.3 core wheel supplies the C API DLL and ONNX Runtime
+  1.28.2. Rust extracts and verifies those two DLLs. A hidden child of the same
+  executable runs the model through its C ABI with a bounded pipe and a 90-second
+  recognition deadline. The child exits with its parent and unloads after 15
+  idle minutes. Downloads total 259,298,373 bytes. [Pilot procedure](workstreams/gigaam-v4/G7-pilot.md)
 
 ## Lifetime and storage
 

@@ -6,7 +6,8 @@
     "outlook-paste",
     "code-signing",
     "promotion",
-    "fixes-0.7.1"
+    "fixes-0.7.1",
+    "gigaam-v4"
   ],
   "links": [
     "AGENTS.md",
@@ -53,7 +54,9 @@
     "docs/workstreams/help-0.7/README.md",
     "docs/workstreams/help-0.7/log.md",
     "docs/workstreams/promotion/README.md",
-    "docs/workstreams/promotion/log.md"
+    "docs/workstreams/promotion/log.md",
+    "docs/workstreams/gigaam-v4/G3-results.md",
+    "docs/workstreams/gigaam-v4/G6-onnx.md"
   ],
   "observations": [
     {

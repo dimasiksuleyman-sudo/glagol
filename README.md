@@ -5,9 +5,9 @@ Offline English and Russian dictation and text-to-speech for Windows 10/11 x64.
 
 [English guide](USER_GUIDE.en.md) · [Руководство](USER_GUIDE.ru.md) · [MIT application](LICENSE) · [Security](SECURITY.md)
 
-**Download Glagol 0.7.0 / Скачать Глагол 0.7.0:**
-[Windows x64 installer](https://github.com/dimasiksuleyman-sudo/glagol/releases/download/v0.7.0/Glagol_0.7.0_x64-setup.exe)
-([release notes and SHA-256](docs/releases/v0.7.0.md), 10,808,447 bytes). From 0.6.0, later versions install from Settings → General → Updates. / С 0.6.0 следующие версии ставятся из «Настройки» → «Общие» → «Обновления».
+**Download Glagol / Скачать Глагол**
+[Latest release and Windows x64 installer / Последний выпуск и установщик](https://github.com/dimasiksuleyman-sudo/glagol/releases/latest).
+From 0.6.0, later versions install from Settings → General → Updates. / С 0.6.0 следующие версии ставятся из «Настройки» → «Общие» → «Обновления».
 
 [Code signing policy](#code-signing-policy) · [Политика подписи кода](#политика-подписи-кода)
 
@@ -56,6 +56,7 @@ local dictation. Upgrades retain modes, server addresses, credentials and voices
   a selectable thread count and a one-click recommendation for the computer's hardware. Independent office-server and cloud profiles remain available.
   Choosing local recognition activates the selected model if its files are ready.
   Otherwise the settings show an action next to the mode selector.
+- **GigaAM v4 ONNX.** Choose `GigaAM v4 · CTC ONNX (INT8)` for Russian offline dictation with punctuation on the CPU. The model and runtime download when selected. **Help → Switch dictation models** shows where to select v4 or switch back to v3 CTC.
 - Optional offline Qwen3-TTS synthesis (Apache 2.0, commercial use allowed): a lively
   voice with natural intonation for Russian and English, best with a graphics card;
   Glagol adapts to the card's memory and falls back to the processor.
@@ -206,6 +207,7 @@ the development machine; importing pinned files was exercised separately.
   с настраиваемым числом потоков и рекомендацией под железо компьютера в один клик. Сохраняются отдельные офисный и облачный профили.
   При выборе локального распознавания готовая модель сразу становится активной.
   Если нужны файлы модели, действие появится рядом с выбором режима.
+- **GigaAM v4 ONNX.** Выберите `GigaAM v4 · CTC ONNX (INT8)` для русской офлайн-диктовки с пунктуацией на CPU. Веса и движок скачиваются по выбору. **Справка → Переключить модель диктовки** показывает, где выбрать v4 или вернуться к v3 CTC.
 - Необязательная офлайн-озвучка Qwen3-TTS (Apache 2.0, коммерческое использование
   разрешено): живой голос с естественной интонацией для русского и английского, лучше
   с видеокартой; Глагол подстраивается под её память и переходит на процессор.
@@ -307,7 +309,7 @@ OS-ключи и согласие Silero. При смене интерфейса
 
 ### Разработка и проверка
 
-Текущая версия — **0.7.0**. Установщик по ссылке сверху — 10 808 447 байт.
+Версия исходников — **0.8.0**. Изменения описаны в [заметках о выпуске](docs/releases/v0.8.0.md).
 Стек: Tauri 2, Rust,
 React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`, `pnpm tauri build`.
 [Архитектура](PROJECT_STRUCTURE.md), [вклад](CONTRIBUTING.md),

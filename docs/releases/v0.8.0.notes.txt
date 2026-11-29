@@ -1,0 +1,3 @@
+Глагол 0.8.0 — GigaAM v4 CTC ONNX для русской офлайн-диктовки с пунктуацией на CPU. В «Справке» можно открыть переключение моделей. Оба хоткея вставляют диктовку на месте курсора в Глаголе. Импорт PDF сохраняет читаемые страницы и сообщает о пропусках и защите паролем. Подготовка озвучки может занять некоторое время.
+
+Glagol 0.8.0 adds GigaAM v4 CTC ONNX for Russian offline dictation with punctuation on the CPU. Help shows how to switch models. Both shortcuts insert at the caret in Glagol. PDF import keeps readable pages and reports omissions and password protection. Speech preparation may take some time.

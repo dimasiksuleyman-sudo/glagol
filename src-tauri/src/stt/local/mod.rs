@@ -2,6 +2,8 @@
 pub mod catalog;
 pub mod download;
 mod engine;
+pub mod onnx;
+mod onnx_engine;
 pub mod receipt;
 
 use crate::stt::{SttError, SttProvider, Transcript};
@@ -25,6 +27,7 @@ pub struct LocalModels {
     pub engine: Mutex<Option<engine::Engine>>,
     pub operation: Arc<tokio::sync::Mutex<()>>,
     pub moonshine: Arc<super::moonshine::Moonshine>,
+    onnx: Arc<onnx::Pilot>,
     cancel: AtomicBool,
     progress: Mutex<Option<Progress>>,
     options: Mutex<EngineOptions>,
@@ -215,6 +218,7 @@ impl LocalModels {
             operation.clone(),
         ));
         Self {
+            onnx: Arc::new(onnx::Pilot::new(root.join(onnx::ROOT))),
             root,
             engine: Mutex::new(None),
             operation,
@@ -250,7 +254,7 @@ impl LocalModels {
             options,
             logical_cpus: crate::diagnostics::logical_cpus(),
             default_threads: crate::diagnostics::stt_default_threads(),
-            backend,
+            backend: self.onnx.backend().or(backend),
             gpu_fallback: options.device == Device::Gpu
                 && (fell_back || self.gpu_failed.load(Ordering::Relaxed)),
             gpu_name: engine::discrete_gpu(),
@@ -262,6 +266,14 @@ impl LocalModels {
             ),
             recent_rtf: self.recent_rtf.lock().ok().and_then(|s| median(&s)),
         }
+    }
+
+    pub fn start_onnx_idle_task(&self) {
+        self.onnx.idle_task();
+    }
+
+    pub async fn close_onnx(&self) {
+        self.onnx.close().await;
     }
 
     /// Remember the speed of one recognition for the settings hint.
@@ -371,7 +383,7 @@ impl LocalModels {
                     .map(|s| s.len())
                     .unwrap_or(0),
                 })
-                .chain([ModelStatus {
+                .chain([self.onnx.status(), ModelStatus {
                     id: super::moonshine::catalog::ID,
                     name: "Moonshine Small Streaming",
                     description: crate::preferences::message("English dictation processed while you speak. Text appears after releasing the shortcut.", "Английская диктовка обрабатывается во время речи. Текст появится после отпускания клавиши."),
@@ -386,6 +398,12 @@ impl LocalModels {
         }
     }
     pub fn prepare(&self, id: &str) -> Result<(), String> {
+        if id == onnx::ID {
+            let threads = self.onnx_threads();
+            tauri::async_runtime::block_on(self.onnx.prepare(threads))?;
+            *self.engine.lock().map_err(|e| e.to_string())? = None;
+            return Ok(());
+        }
         let m = model(id)?;
         let (gpu, threads) = self.wanted();
         let mut slot = self.engine.lock().map_err(|e| e.to_string())?;
@@ -429,6 +447,15 @@ impl LocalModels {
         Ok(())
     }
 
+    fn onnx_threads(&self) -> u32 {
+        let threads = self.options.lock().unwrap().threads;
+        if threads == 0 {
+            onnx::default_threads()
+        } else {
+            threads
+        }
+    }
+
     /// Recognize with the loaded model. A recognition error on the graphics
     /// card switches this session to the CPU and retries once.
     /// Recognize 16 kHz mono `pcm` with model `id`, waiting for the engine.
@@ -439,6 +466,15 @@ impl LocalModels {
         id: &str,
         pcm: &[f32],
     ) -> Result<(String, engine::RunStats, u64, u64, String), String> {
+        if id == onnx::ID {
+            return tauri::async_runtime::block_on(async {
+                let _operation = self
+                    .operation
+                    .try_lock()
+                    .map_err(|_| "Дождитесь текущей операции с моделью.")?;
+                self.onnx.recognize(pcm, self.onnx_threads()).await
+            });
+        }
         let started = Instant::now();
         self.prepare(id)?;
         let prepare_ms = started.elapsed().as_millis() as u64;
@@ -637,6 +673,24 @@ pub async fn download_local_model(
             .try_lock()
             .map_err(|_| "Дождитесь текущей операции с моделью.".to_string())?;
         state.cancel.store(false, Ordering::Relaxed);
+        if id == onnx::ID {
+            let result = state
+                .onnx
+                .install(&state.cancel, |stage, downloaded, total| {
+                    let progress = Progress {
+                        model_id: id.clone(),
+                        stage: stage.into(),
+                        downloaded,
+                        total,
+                    };
+                    *state.progress.lock().unwrap() = Some(progress.clone());
+                    let _ = app.emit("local-model-progress", progress);
+                })
+                .await;
+            *state.progress.lock().unwrap() = None;
+            let _ = app.emit("local-models-changed", ());
+            return result;
+        }
         if id == super::moonshine::catalog::ID {
             state.moonshine.close().await;
             let result = super::moonshine::install(
@@ -753,6 +807,11 @@ pub async fn remove_local_model(
                 return Err("Сначала выберите другую модель или режим диктовки.".into());
             }
         }
+        if id == onnx::ID {
+            state.onnx.remove().await?;
+            let _ = app.emit("local-models-changed", ());
+            return Ok(());
+        }
         if id == super::moonshine::catalog::ID {
             state.moonshine.close().await;
             super::moonshine::remove(&state.moonshine.root)?;
@@ -793,6 +852,10 @@ pub struct LocalProvider {
     pub id: String,
 }
 impl SttProvider for LocalProvider {
+    fn diagnostic_model(&self) -> Option<&str> {
+        model(&self.id).ok().map(|model| model.id)
+    }
+
     async fn transcribe(
         &self,
         wav_bytes: Vec<u8>,
@@ -825,6 +888,13 @@ impl SttProvider for LocalProvider {
             let audio_ms = (pcm.len() / 16) as u64;
             models.record_speed(audio_ms, elapsed_ms as f64 / audio_ms.max(1) as f64);
             let (_, threads) = models.wanted();
+            let threads = if id == onnx::ID {
+                models.onnx_threads()
+            } else if threads == 0 {
+                crate::diagnostics::stt_default_threads() as u32
+            } else {
+                threads
+            };
             tracing::info!(
                 model = %id,
                 backend = %backend,
@@ -837,7 +907,7 @@ impl SttProvider for LocalProvider {
                 mel_ms = stats.mel_ms as u64,
                 encode_ms = stats.encode_ms as u64,
                 decode_ms = stats.decode_ms as u64,
-                threads = if threads == 0 { crate::diagnostics::stt_default_threads() as u32 } else { threads },
+                threads,
                 "local STT completed"
             );
             Ok(Transcript { text })

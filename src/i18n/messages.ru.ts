@@ -1,6 +1,7 @@
 import type { messages as en } from "./messages.en";
 export const messages: {[K in keyof typeof en]: string} = {
   "System default": "Системный по умолчанию",
+  "The GigaAM v4 ONNX pilot uses the processor.": "В пилоте GigaAM v4 ONNX распознавание выполняется на процессоре.",
   "(unavailable)": "(недоступно)",
   "Inserted": "Вставлено",
   "Copied": "Скопировано",
@@ -218,7 +219,7 @@ export const messages: {[K in keyof typeof en]: string} = {
   "Go to Settings →": "Перейти в Настройки →",
   "Preparing local speech…": "Подготовка локальной озвучки…",
   "Preparing local speech": "Подготовка локальной озвучки",
-  "Verifying files and loading the model. A full integrity check runs every 30 days and may take longer.": "Проверяем готовность файлов и загружаем модель. Обычно это занимает около 4 секунд; раз в 30 дней полная проверка может занять до минуты.",
+  "Verifying files and loading the model. This may take some time.": "Проверяем файлы и загружаем модель. Это может занять некоторое время.",
   "Text": "Текст",
   "Opening…": "Открываем…",
   "Paste the text you want to read aloud.": "Вставьте сюда текст для озвучивания.",

@@ -40,6 +40,9 @@ pub mod i18n;
 pub fn moonshine_worker_entry() -> Option<i32> {
     stt::moonshine::child_entry()
 }
+pub fn onnx_worker_entry() -> Option<i32> {
+    stt::local::onnx::child_entry()
+}
 /// Hidden Qwen3-TTS worker mode of the same executable (`--qwen-worker`).
 pub fn qwen_worker_entry() -> Option<i32> {
     tts::qwen::child_entry()
@@ -193,6 +196,7 @@ pub fn run() {
                 "local STT engine options at startup"
             );
             let local_models = std::sync::Arc::new(local_models);
+            local_models.start_onnx_idle_task();
             app.manage(local_models.clone());
             app.manage(commands::lan_server::LanServerState::default());
             // Learn the graphics card for the recommendation without loading a

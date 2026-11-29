@@ -11,8 +11,17 @@ the per-session master logs under [`docs/day-logs/`](docs/day-logs/).
 
 ## [Unreleased]
 
+## [v0.8.0] — 2026-11-28
+
+[Release notes / Заметки о выпуске](docs/releases/v0.8.0.md).
+
+### Added
+
+- Optional CPU pilot for Russian offline dictation with GigaAM v4 CTC ONNX INT8. Choose it in Settings → Dictation. Local timing and delivery logs include the selected model and outcome. / Пилот русской офлайн-диктовки на CPU с GigaAM v4 CTC ONNX INT8. Модель выбирается в «Настройки» → «Диктовка». В журнале местные замеры и исход вставки помечены идентификатором модели.
+
 ### Fixed
 
+- The speech preparation screen describes a variable wait. Help shows how to switch dictation models and remove an inactive one. / Экран подготовки озвучки сообщает, что ожидание может занять некоторое время. Справка показывает, как переключать модели диктовки и удалять неактивную модель.
 - Both dictation shortcuts insert at the caret in the Glagol editor. If no editable field has focus, the text is copied to the clipboard (GL-016). / Оба хоткея вставляют диктовку в поле Глагола на месте курсора. Если активного поля нет, текст копируется в буфер (GL-016).
 - PDF import preserves readable pages and reports failed pages, missing text layers and suspicious font mappings. Password-protected files get a clear message (GL-017). / Импорт PDF сохраняет текст с читаемых страниц и предупреждает о пропущенных страницах, отсутствии текстового слоя и возможной проблеме со шрифтом. Для файлов с паролем показывается понятное сообщение (GL-017).
 
