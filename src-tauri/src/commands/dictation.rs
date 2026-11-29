@@ -260,6 +260,10 @@ pub(crate) fn read_translate_to_english(conn: &Connection) -> rusqlite::Result<b
     Ok(repository::get_setting(conn, KEY_TRANSLATE_TO_ENGLISH)?.as_deref() == Some(BOOL_TRUE))
 }
 
+pub(crate) fn supports_translation(mode: super::speech::Mode, language: &str) -> bool {
+    mode == super::speech::Mode::Local && language == "ru"
+}
+
 /// Read the Ctrl+Win switch. Absent → [`DEFAULT_CTRL_WIN`] (off); an unknown
 /// value is a loud fallback to off.
 pub(crate) fn read_ctrl_win(conn: &Connection) -> rusqlite::Result<bool> {

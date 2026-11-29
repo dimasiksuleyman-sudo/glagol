@@ -200,6 +200,7 @@ pub fn run() {
             local_models.start_onnx_idle_task();
             app.manage(local_models.clone());
             app.manage(translation::Translation::new(paths::translation_root(app.handle())?));
+            app.manage(commands::translation::TranslationControls::default());
             app.manage(commands::lan_server::LanServerState::default());
             // Learn the graphics card for the recommendation without loading a
             // model; never while a download or another model operation runs.
@@ -390,6 +391,11 @@ pub fn run() {
             commands::dictation::test_stt_key,
             commands::dictation::list_audio_input_devices,
             commands::dictation::get_dictation_settings,
+            commands::translation::get_translation_settings,
+            commands::translation::set_translation_enabled,
+            commands::translation::import_translation,
+            commands::translation::cancel_translation_import,
+            commands::translation::remove_translation,
             commands::dictation::set_dictation_setting,
             commands::dictation::set_dictation_hotkey,
             commands::dictation::list_dictations,

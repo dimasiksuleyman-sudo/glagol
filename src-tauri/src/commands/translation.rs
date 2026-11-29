@@ -1,0 +1,219 @@
+//! Settings and native import dialog for the optional dictation translator.
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
+
+use serde::Serialize;
+use tauri::{ipc::Channel, AppHandle, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
+
+use crate::{
+    commands::dictation::{
+        read_translate_to_english, supports_translation, KEY_TRANSLATE_TO_ENGLISH,
+    },
+    db::repository,
+    i18n,
+    state::AppState,
+    translation::{self, Error, ImportProgress, Status, Translation},
+};
+
+const SETTINGS_ERROR: &str = "Could not save or read translation settings.";
+const BUSY: &str = "Another translation component operation is in progress.";
+const REQUIRE_READY: &str = "Import the translation model before enabling translation.";
+
+/// Serializes installation, removal and setting changes. Cancellation stays independent.
+#[derive(Default)]
+pub struct TranslationControls {
+    operation: tokio::sync::Mutex<()>,
+    cancel: Mutex<Option<Arc<AtomicBool>>>,
+}
+
+struct ImportCancellation<'a>(&'a Mutex<Option<Arc<AtomicBool>>>);
+
+impl Drop for ImportCancellation<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut slot) = self.0.lock() {
+            *slot = None;
+        }
+    }
+}
+
+/// Persisted preference and current component readiness.
+#[derive(Serialize)]
+pub struct TranslationSettings {
+    enabled: bool,
+    eligible: bool,
+    status: Status,
+    model_bytes: u64,
+}
+
+fn message(source: &str) -> String {
+    i18n::error(source.into())
+}
+
+fn translate_error(error: Error) -> String {
+    i18n::error(error.to_string())
+}
+
+fn eligible(conn: &rusqlite::Connection) -> Result<bool, String> {
+    let speech = super::speech::read_profile(conn, None).map_err(|_| message(SETTINGS_ERROR))?;
+    Ok(supports_translation(speech.mode, &speech.language))
+}
+
+fn save_preference(conn: &rusqlite::Connection, enabled: bool) -> Result<(), String> {
+    repository::set_setting(
+        conn,
+        KEY_TRANSLATE_TO_ENGLISH,
+        if enabled { "true" } else { "false" },
+        chrono::Utc::now().timestamp_millis(),
+    )
+    .map_err(|_| message(SETTINGS_ERROR))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_translation_settings(
+    state: State<'_, AppState>,
+    translation: State<'_, Translation>,
+) -> Result<TranslationSettings, String> {
+    let (enabled, eligible) = {
+        let conn = state.db.lock().map_err(|_| message(SETTINGS_ERROR))?;
+        (
+            read_translate_to_english(&conn).map_err(|_| message(SETTINGS_ERROR))?,
+            eligible(&conn)?,
+        )
+    };
+    Ok(TranslationSettings {
+        enabled,
+        eligible,
+        status: translation.status().await,
+        model_bytes: translation::model_bytes().map_err(translate_error)?,
+    })
+}
+
+#[tauri::command]
+pub async fn set_translation_enabled(
+    enabled: bool,
+    state: State<'_, AppState>,
+    translation: State<'_, Translation>,
+    controls: State<'_, TranslationControls>,
+) -> Result<(), String> {
+    let _operation = controls.operation.try_lock().map_err(|_| message(BUSY))?;
+    if enabled && translation.status().await != Status::Ready {
+        return Err(message(REQUIRE_READY));
+    }
+    let conn = state.db.lock().map_err(|_| message(SETTINGS_ERROR))?;
+    if enabled && !eligible(&conn)? {
+        return Err(message("Translation requires local Russian dictation."));
+    }
+    save_preference(&conn, enabled)
+}
+
+#[tauri::command]
+pub async fn import_translation(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    translation: State<'_, Translation>,
+    controls: State<'_, TranslationControls>,
+    on_progress: Channel<ImportProgress>,
+) -> Result<(), String> {
+    let _operation = controls.operation.try_lock().map_err(|_| message(BUSY))?;
+    if !translation.is_supported() {
+        return Err(translate_error(Error::Unavailable));
+    }
+    // Only the native picker supplies a path. The webview cannot request an arbitrary path.
+    let (selected, selection) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_parent(&window)
+        .set_title(message("Select the translation package folder"))
+        .pick_folder(move |path| {
+            let _ = selected.send(path);
+        });
+    let Some(folder) = selection.await.map_err(|_| translate_error(Error::Files))? else {
+        return Ok(());
+    };
+    let folder = folder
+        .into_path()
+        .map_err(|_| translate_error(Error::Files))?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    *controls.cancel.lock().map_err(|_| message(BUSY))? = Some(cancel.clone());
+    let _cancellation = ImportCancellation(&controls.cancel);
+    let worker = folder.join(translation::EXECUTABLE);
+    match translation
+        .import(&folder, &worker, cancel, move |progress| {
+            let _ = on_progress.send(progress);
+        })
+        .await
+    {
+        // A successful import can enable the option only for the current local RU profile.
+        Ok(()) => {
+            let conn = state.db.lock().map_err(|_| message(SETTINGS_ERROR))?;
+            if eligible(&conn)? {
+                save_preference(&conn, true)?;
+            }
+            Ok(())
+        }
+        Err(Error::Cancelled) => Ok(()),
+        Err(error) => Err(translate_error(error)),
+    }
+}
+
+#[tauri::command]
+pub fn cancel_translation_import(controls: State<'_, TranslationControls>) -> Result<(), String> {
+    if let Some(cancel) = controls.cancel.lock().map_err(|_| message(BUSY))?.as_ref() {
+        cancel.store(true, Ordering::Release);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn remove_translation(
+    state: State<'_, AppState>,
+    translation: State<'_, Translation>,
+    controls: State<'_, TranslationControls>,
+) -> Result<(), String> {
+    let _operation = controls.operation.try_lock().map_err(|_| message(BUSY))?;
+    remove_and_disable(&state, &translation).await
+}
+
+async fn remove_and_disable(state: &AppState, translation: &Translation) -> Result<(), String> {
+    // New sessions stop requesting translation as soon as removal starts.
+    {
+        let conn = state.db.lock().map_err(|_| message(SETTINGS_ERROR))?;
+        save_preference(&conn, false)?;
+    }
+    translation.remove().await.map_err(translate_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn translation_preference_survives_reopening_and_removal_clears_it() {
+        let folder = std::env::temp_dir().join(format!(
+            "glagol-translation-settings-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let db = folder.join("glagol.db");
+        let conn = crate::db::init_database(&db).unwrap();
+        assert!(!read_translate_to_english(&conn).unwrap());
+        save_preference(&conn, true).unwrap();
+        drop(conn);
+
+        let conn = crate::db::init_database(&db).unwrap();
+        assert!(read_translate_to_english(&conn).unwrap());
+        let state = AppState::new(conn, crate::dictation::RecorderHandle::disconnected());
+        let translation = Translation::new(folder.join("dictation_translation"));
+        remove_and_disable(&state, &translation).await.unwrap();
+        drop(state);
+
+        let conn = crate::db::init_database(&db).unwrap();
+        assert!(!read_translate_to_english(&conn).unwrap());
+        drop(conn);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+}

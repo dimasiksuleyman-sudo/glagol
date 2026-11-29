@@ -50,3 +50,18 @@ Windows 11 x64 26300, Rust 1.98.1 MSVC, Node v24.19.0, pnpm 12.4.1. Из кор�
 
 `cargo fmt --manifest-path src-tauri/Cargo.toml --check`, `cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`, `cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet` — коды 0, 471 passed, 8 ignored в полном прогоне. `pnpm exec tsc --noEmit` и `pnpm build` — коды 0, I18N PASS: 534 keys, Vite built. `pnpm runbook:test` — код 0, 53 passed, 0 failed. NEXT T4, claim снят.
 Итоговые проверки из корня: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).
+
+## 2026-11-29T17:21:34.468Z — T4 взят в работу
+
+База T3 {"scope":"local","sha":"f88ac7e"}. T3 ещё в локальной ветке. Разрабатываю настройку, импорт комплекта и справку.
+
+## 2026-11-29T17:29:43.090Z — T4: настройки и справка
+
+Выбран локальный импорт одной папки с семью файлами модели и закреплённым EXE. Файлы суммарно 248720357 байт сверены со списком T1 и SHA-256 T2. Rust-команды используют системный выбор папки, канал прогресса и отмену. Удаление сначала выключает сохранённую опцию. Настройка, справка, README и пользовательские руководства доступны на RU/EN. Production frontend проверен в Chromium с подменой IPC, оба языка прошли Help → Show, прогресс, отмену, повторное открытие, выключение и удаление. Полный Rust-прогон прошёл, отдельный нативный прогон прогресса и отмены ещё идёт.
+
+## 2026-11-29T17:30:49.624Z — T4 завершён
+
+Windows 11 x64 26300, Rust 1.98.1 MSVC, Node v24.19.0 и pnpm 12.4.1. Из корня: cargo fmt --manifest-path src-tauri/Cargo.toml --check и cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings — код 0, Finished dev profile. cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet — код 0, 472 passed, 0 failed, 8 ignored. Отдельно GLAGOL_TRANSLATION_WORKER_SHA256 закреплён по комплекту, cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture — код 0, 1 passed. Тест включает отмену после начала копирования, отказ от замены при неверном EXE и ход импорта. Тест SQLite проверил отсутствие старой настройки, сохранение на диске при повторном открытии и сброс при удалении.
+
+pnpm exec tsc --noEmit и pnpm build — код 0, I18N PASS: 556 keys, Vite built. Из корня pnpm exec vite preview на 127.0.0.1:14326, node <temp>/check-dictation-translation.cjs — код 0. Обе локали: PASS: Help → Show, import progress, cancel, reopen, disable, remove. Chromium использовал production frontend и подмену Tauri IPC, без системного диалога. pnpm runbook:test — код 0, 53 passed. Реальная установка и оценка перевода — NOT_RUN. NEXT T5, claim снят.
+Итоговые проверки из корня: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).

@@ -21,7 +21,7 @@ use worker::Worker;
 const MANIFEST: &str =
     include_str!("../../../docs/workstreams/dictation-translation/T1-artifacts.json");
 pub(crate) const MODEL_ID: &str = "opus-mt-tc-big-zle-en";
-const EXECUTABLE: &str = "glagol-translation-worker.exe";
+pub(crate) const EXECUTABLE: &str = "glagol-translation-worker.exe";
 const ACTIVE: &str = "opus-mt-ct2-4.9.1";
 const STAGING: &str = "opus-mt-ct2-4.9.1.incoming";
 const MAX_WORKER_BYTES: u64 = 64 * 1024 * 1024;
@@ -37,6 +37,17 @@ pub enum Status {
     Ready,
     Repair,
     Unavailable,
+}
+
+#[derive(Clone, Copy, Serialize)]
+pub struct ImportProgress {
+    pub copied: u64,
+    pub total: u64,
+}
+
+/// Space required by the model files, excluding the worker.
+pub fn model_bytes() -> Result<u64, Error> {
+    Ok(manifest()?.payload.values().map(|file| file.bytes).sum())
 }
 
 /// Stable errors for callers. No paths, requests, or replies cross this boundary.
@@ -96,6 +107,10 @@ impl Translation {
             .ok_or(Error::Unavailable)
     }
 
+    pub(crate) fn is_supported(&self) -> bool {
+        self.pin().is_ok()
+    }
+
     /// Checks the installed files without loading the model.
     pub async fn status(&self) -> Status {
         let Ok(pin) = self.pin() else {
@@ -132,6 +147,7 @@ impl Translation {
         payload: &Path,
         executable: &Path,
         cancel: Arc<AtomicBool>,
+        progress: impl FnMut(ImportProgress) + Send + 'static,
     ) -> Result<(), Error> {
         let pin = self.pin()?;
         let mut guard = self.slot.clone().lock_owned().await;
@@ -147,7 +163,7 @@ impl Translation {
         tokio::task::spawn_blocking(move || {
             let _guard = guard;
             let _importing = importing;
-            install(&root, &payload, &executable, pin, &cancel)
+            install(&root, &payload, &executable, pin, &cancel, progress)
         })
         .await
         .map_err(|_| Error::Files)?
@@ -241,7 +257,21 @@ fn install(
     executable: &Path,
     pin: &str,
     cancel: &AtomicBool,
+    mut progress: impl FnMut(ImportProgress),
 ) -> Result<(), Error> {
+    let bundle = manifest()?;
+    let worker_bytes = open_artifact(executable, None)?.1;
+    let total = bundle.payload.values().map(|file| file.bytes).sum::<u64>() + worker_bytes;
+    let mut copied = 0;
+    let mut reported = 0;
+    progress(ImportProgress { copied, total });
+    let mut advance = |bytes| {
+        copied += bytes;
+        if copied - reported >= 4 * 1024 * 1024 {
+            progress(ImportProgress { copied, total });
+            reported = copied;
+        }
+    };
     if !directory_exists(root)? {
         fs::create_dir_all(root).map_err(|_| Error::Files)?;
     }
@@ -252,16 +282,24 @@ fn install(
     let active_exists = directory_exists(&active)?;
     fs::create_dir(&stage).map_err(|_| Error::Files)?;
     let result = (|| {
-        for (name, artifact) in manifest()?.payload {
+        for (name, artifact) in bundle.payload {
             copy_verified(
                 &payload.join(&name),
                 &stage.join(name),
                 Some(artifact.bytes),
                 &artifact.sha256,
                 cancel,
+                &mut advance,
             )?;
         }
-        copy_verified(executable, &stage.join(EXECUTABLE), None, pin, cancel)?;
+        copy_verified(
+            executable,
+            &stage.join(EXECUTABLE),
+            Some(worker_bytes),
+            pin,
+            cancel,
+            &mut advance,
+        )?;
         check_cancel(cancel)?;
         if active_exists {
             if verify_bundle(&active, pin).is_ok() {
@@ -273,7 +311,12 @@ fn install(
         fs::rename(&stage, &active).map_err(|_| Error::Files)
     })();
     let cleanup = remove_directory(&stage);
-    result.and(cleanup)
+    result.and(cleanup)?;
+    progress(ImportProgress {
+        copied: total,
+        total,
+    });
+    Ok(())
 }
 
 fn directory_exists(path: &Path) -> Result<bool, Error> {
@@ -331,6 +374,7 @@ fn copy_verified(
     bytes: Option<u64>,
     expected: &str,
     cancel: &AtomicBool,
+    advance: &mut impl FnMut(u64),
 ) -> Result<(), Error> {
     let (mut input, bytes) = open_artifact(source, bytes)?;
     let output = File::create_new(destination).map_err(|_| Error::Files)?;
@@ -351,6 +395,7 @@ fn copy_verified(
         output
             .write_all(&buffer[..count])
             .map_err(|_| Error::Files)?;
+        advance(count as u64);
     }
     if remaining != 0 || !format!("{:x}", hash.finalize()).eq_ignore_ascii_case(expected) {
         return Err(Error::Integrity);
@@ -414,21 +459,49 @@ mod tests {
         assert_eq!(component.status().await, Status::Missing);
         assert!(matches!(
             component
-                .import(&payload, &executable, cancel.clone())
+                .import(&payload, &executable, cancel.clone(), |_| {})
                 .await,
             Err(Error::Cancelled)
         ));
         assert_eq!(component.status().await, Status::Missing);
+        cancel.store(false, Ordering::Release);
+        let stop_copy = cancel.clone();
+        assert!(matches!(
+            component
+                .import(&payload, &executable, cancel.clone(), move |progress| {
+                    if progress.copied > 0 {
+                        stop_copy.store(true, Ordering::Release);
+                    }
+                })
+                .await,
+            Err(Error::Cancelled)
+        ));
+        assert_eq!(component.status().await, Status::Missing);
+        assert!(!root.join(STAGING).exists());
         cancel.store(false, Ordering::Release);
 
         // Remnants from an interrupted import must never become active files.
         fs::create_dir_all(root.join(STAGING)).unwrap();
         fs::write(root.join(STAGING).join("model.bin"), "partial").unwrap();
         fs::write(root.join("other-component"), "preserve").unwrap();
+        let reports = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let channel = reports.clone();
         component
-            .import(&payload, &executable, cancel.clone())
+            .import(&payload, &executable, cancel.clone(), move |progress| {
+                channel.lock().unwrap().push(progress);
+            })
             .await
             .unwrap();
+        {
+            let reports = reports.lock().unwrap();
+            let last = reports.last().unwrap();
+            assert_eq!(reports.first().unwrap().copied, 0);
+            assert_eq!(last.copied, last.total);
+            assert!(reports.len() > 2);
+            assert!(reports
+                .windows(2)
+                .all(|pair| pair[0].copied <= pair[1].copied));
+        }
         assert_eq!(component.status().await, Status::Ready);
 
         let sample = "Проверьте время и откройте новое окно.";
@@ -465,7 +538,7 @@ mod tests {
         );
 
         component
-            .import(&payload, &executable, cancel.clone())
+            .import(&payload, &executable, cancel.clone(), |_| {})
             .await
             .unwrap();
         let path = root.join(ACTIVE).join("source.spm");
@@ -481,13 +554,15 @@ mod tests {
         let impostor = profile.0.join("impostor.exe");
         fs::write(&impostor, "wrong executable").unwrap();
         assert!(matches!(
-            component.import(&payload, &impostor, cancel.clone()).await,
+            component
+                .import(&payload, &impostor, cancel.clone(), |_| {})
+                .await,
             Err(Error::Integrity)
         ));
         assert_eq!(component.status().await, Status::Repair);
         assert!(!root.join(STAGING).exists());
         component
-            .import(&payload, &executable, cancel)
+            .import(&payload, &executable, cancel, |_| {})
             .await
             .unwrap();
         assert_eq!(component.status().await, Status::Ready);

@@ -36,7 +36,7 @@ use tokio::sync::oneshot;
 
 use crate::commands::dictation::{
     read_device_setting, read_history_enabled, read_insertion_mode, read_remove_fillers,
-    read_translate_to_english,
+    read_translate_to_english, supports_translation,
 };
 use crate::commands::speech::Mode;
 use crate::db::repository;
@@ -520,7 +520,7 @@ fn build_provider(app: &AppHandle, state: &AppState) -> Result<SessionSetup, Str
 }
 
 fn translation_enabled(conn: &Connection, mode: Mode, language: &str) -> rusqlite::Result<bool> {
-    if mode == Mode::Local && language == "ru" {
+    if supports_translation(mode, language) {
         read_translate_to_english(conn)
     } else {
         Ok(false)

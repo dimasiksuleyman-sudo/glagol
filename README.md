@@ -57,6 +57,7 @@ local dictation. Upgrades retain modes, server addresses, credentials and voices
   Choosing local recognition activates the selected model if its files are ready.
   Otherwise the settings show an action next to the mode selector.
 - **GigaAM v4 ONNX.** Choose `GigaAM v4 · CTC ONNX (INT8)` for Russian offline dictation with punctuation on the CPU. The model and runtime download when selected. **Help → Switch dictation models** shows where to select v4 or switch back to v3 CTC.
+- **Russian dictation → English text.** In a compatible Windows x64 build, import the optional OPUS-MT package under **Settings → Dictation → Translate dictation into English**. Glagol translates on the computer and delivers English using the usual shortcuts.
 - Optional offline Qwen3-TTS synthesis (Apache 2.0, commercial use allowed): a lively
   voice with natural intonation for Russian and English, best with a graphics card;
   Glagol adapts to the card's memory and falls back to the processor.
@@ -208,6 +209,7 @@ the development machine; importing pinned files was exercised separately.
   При выборе локального распознавания готовая модель сразу становится активной.
   Если нужны файлы модели, действие появится рядом с выбором режима.
 - **GigaAM v4 ONNX.** Выберите `GigaAM v4 · CTC ONNX (INT8)` для русской офлайн-диктовки с пунктуацией на CPU. Веса и движок скачиваются по выбору. **Справка → Переключить модель диктовки** показывает, где выбрать v4 или вернуться к v3 CTC.
+- **Русская диктовка → английский текст.** В совместимой сборке Windows x64 импортируйте комплект OPUS-MT через **Настройки → Диктовка → Переводить диктовку на английский**. Глагол переводит на компьютере и вставляет английский текст по привычному хоткею.
 - Необязательная офлайн-озвучка Qwen3-TTS (Apache 2.0, коммерческое использование
   разрешено): живой голос с естественной интонацией для русского и английского, лучше
   с видеокартой; Глагол подстраивается под её память и переходит на процессор.

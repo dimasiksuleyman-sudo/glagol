@@ -11,6 +11,10 @@ the per-session master logs under [`docs/day-logs/`](docs/day-logs/).
 
 ## [Unreleased]
 
+### Added
+
+- Optional local Russian-to-English dictation translation in compatible Windows x64 builds. Import, enable, repair or remove the OPUS-MT package under Settings → Dictation. / Локальный перевод русской диктовки на английский в совместимых сборках Windows x64. Импорт, включение, восстановление и удаление комплекта OPUS-MT доступны в «Настройки» → «Диктовка».
+
 ## [v0.8.0] — 2026-11-28
 
 [Release notes / Заметки о выпуске](docs/releases/v0.8.0.md).

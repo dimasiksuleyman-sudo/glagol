@@ -274,6 +274,19 @@ Choose **GigaAM v3 · CTC** in the model picker to switch back. In **Help → Sw
 dictation models**, select **Show** to open the picker. For a comparison, use the
 same phrases and read timings in **Settings → General → Diagnostics**.
 
+**Dictate in Russian and insert English.** In a compatible Windows x64 build,
+select **On this computer** and Russian in **Settings → Dictation**. Under
+**Translate dictation into English**, click **Import and enable** and select the
+folder containing the OPUS-MT model files and `glagol-translation-worker.exe`.
+The package copies about 249 MB to this computer. You can cancel the import.
+After import, use either dictation shortcut. Glagol translates offline and
+delivers English text using your selected insertion mode. Opt-in history records
+the delivered text. If translation fails, Glagol shows an error and leaves the
+target and clipboard untouched. Import the package again to repair the files.
+Turn off the switch to resume Russian output. **Remove translation model**
+also switches translation off and frees the space. In **Help → Dictate in
+Russian and insert English**, select **Show** to find the setting.
+
 **Saved model availability.** In Settings → Dictation, select a saved Organization
 server or Cloud service profile and click **Check saved model**. Glagol reads only
 the model list at the saved address. The settings show the last result and date.

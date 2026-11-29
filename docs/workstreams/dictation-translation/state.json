@@ -3,7 +3,7 @@
   "id": "dictation-translation",
   "title": "Локальный перевод русской диктовки на английский",
   "status": "active",
-  "next": "T4",
+  "next": "T5",
   "reason": null,
   "claim": null,
   "links": [
@@ -155,7 +155,7 @@
     {
       "id": "T4",
       "title": "Добавить настройку и интерактивную справку RU/EN",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "T3"
       ],
@@ -163,7 +163,40 @@
         "settings",
         "help"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "settings",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet; cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture",
+          "cwd": ".",
+          "at": "2026-11-29T17:30:49.624Z",
+          "environment": {
+            "os": "Windows 11 x64 26300",
+            "rust": "Rust 1.98.1 MSVC",
+            "fixture": "Локальный комплект T1/T2, отдельная временная SQLite"
+          },
+          "exit_code": 0,
+          "output": "472 passed, 8 ignored; отдельный native smoke 1 passed. Старый профиль, сохранение настройки при повторном открытии, выключение при удалении, монотонный прогресс и отмена начавшегося импорта.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        },
+        {
+          "id": "help",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm build; pnpm exec vite preview --host 127.0.0.1 --port 14326 --strictPort; node <temp>/check-dictation-translation.cjs",
+          "cwd": ".",
+          "at": "2026-11-29T17:30:49.624Z",
+          "environment": {
+            "os": "Windows 11 x64 26300",
+            "ui": "Chromium/Playwright, production frontend, подмена Tauri IPC",
+            "node": "Node 24.19.0, pnpm 12.4.1"
+          },
+          "exit_code": 0,
+          "output": "ru/en PASS: Help → Show, import progress, cancel, reopen, disable, remove. Ссылка ведёт к настройке, индикатор получает данные канала.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        }
+      ]
     },
     {
       "id": "T5",

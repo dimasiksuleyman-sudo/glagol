@@ -10,13 +10,13 @@
 Репозиторий dimasiksuleyman-sudo/glagol. Возьми NEXT серии dictation-translation.
 Прочитай AGENTS.md, CLAUDE.md, docs/STATUS.md и README.md, state.json, log.md этой серии.
 Сверь git status --short --branch, git log -5 --oneline, git diff и git diff --cached.
-Выполни git fetch origin main. Если результат T3 уже в origin/main, создай свою ветку
-от origin/main, например git switch -c codex/dictation-translation-t4 origin/main.
-Если T3 пока только на этом ПК, используй git switch -c codex/dictation-translation-t4 codex/dictation-translation-t3.
-На другой машине сначала получи коммит T3. Для Claude используй свою ветку claude/...
+Выполни git fetch origin main. Если результат T4 уже в origin/main, создай свою ветку
+от origin/main, например git switch -c codex/dictation-translation-t5 origin/main.
+Если T4 пока только на этом ПК, используй git switch -c codex/dictation-translation-t5 codex/dictation-translation-t4.
+На другой машине сначала получи коммит T4. Для Claude используй свою ветку claude/...
 При свободном claim поставь текущему шагу in_progress и заполни claim (owner, at в UTC, branch).
-Запиши базовый SHA и зависимость от T3 в журнал. Для T4 начни с T2-windows.md, src-tauri/src/translation/ и src-tauri/src/commands/dictation.rs.
-Качество перевода оценит пользователь. Твоя задача в T4 — управление установкой, переключатель и справка.
+Запиши базовый SHA и зависимость от T4 в журнал. Для T5 используй проверенный комплект и хэш EXE из описания T4 ниже.
+Качество перевода оценит пользователь. Твоя задача в T5 — собрать локальный пилот и передать инструкцию.
 Закрой шаг фактическими проверками по AGENTS.md, обнови NEXT, очисти claim,
 выполни pnpm context:refresh и pnpm runbook:check. Укажи точку продолжения.
 ```
@@ -68,6 +68,8 @@
 - **Выход T3:** проверки `routing` и `delivery` на существующих подменах clipboard/inserter и подмене переводчика подтверждают один вызов и одну доставку для включённой опции, обход для выключенной, отсутствие вставки при ошибке. История с включённым и выключенным сохранением соблюдает контракт выше. Для проверки маршрута достаточно заранее заданной технической строки.
 
 ### T4. Настройки, управление компонентом и справка
+
+Локальный интерфейс использует единый импорт из папки. На этой машине подготовлен комплект из восьми файлов, **248 720 357 байт**, по пути `%LOCALAPPDATA%\GlagolDev\dictation-translation-t4\import-package`. Это семь файлов из `payload` в [манифесте T1](T1-artifacts.json) и `glagol-translation-worker.exe` с SHA-256 `8ca7126b80113935db908f2949f45e5f24ed50b448f1d4b2cb5a8c8109412340`. Сборка пилота использует этот хэш в `GLAGOL_TRANSLATION_WORKER_SHA256` на этапе компиляции Rust по [рецепту T2](T2-windows.md). При импорте выберите всю папку. Она хранится вне Git и отдельно от установщика.
 
 - Использовать действующий способ хранения настроек того же экрана в Rust. Отсутствующий ключ означает «выключено». Подключить типизированный Tauri API в `src/lib/tauri.ts`, список команд в Rust и управление в `src/components/settings/DictationSection.tsx`. Различать «файлы готовы» и «перевод включён». Включать после успешной установки, удаление активного переводчика согласованно выключает опцию. После перезапуска читать фактическую готовность.
 - Показать направление «Русский → Английский», размер первой загрузки, лицензию, прогресс, отмену и действие для восстановления. Выключение должно сразу вернуть обычную диктовку для следующей записи. Обновить UI, статусы и ошибки RU/EN. В справке добавить тему с кнопкой «Показать», ведущей к переключателю через `data-tour` в `src/lib/tours.ts` и `src/pages/Help.tsx`.
