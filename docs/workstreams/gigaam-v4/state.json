@@ -2,14 +2,10 @@
   "schema_version": 1,
   "id": "gigaam-v4",
   "title": "GigaAM v4 для локальной диктовки: сравнение и внедрение",
-  "status": "active",
-  "next": "G9",
-  "reason": null,
-  "claim": {
-    "owner": "Codex",
-    "at": "2026-11-28T23:47:42.922Z",
-    "branch": "codex/gigaam-v4-g9"
-  },
+  "status": "cancelled",
+  "next": null,
+  "reason": "Glagol 0.8.0 опубликован, G9 завершён. G4/G5 отменены после замеров нативных кандидатов.",
+  "claim": null,
   "links": [
     "docs/workstreams/gigaam-v4/README.md",
     "docs/workstreams/gigaam-v4/log.md",
@@ -448,7 +444,7 @@
     {
       "id": "G9",
       "title": "Подготовить и опубликовать Glagol 0.8.0 с GigaAM v4 ONNX",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": [
         "G8"
       ],
@@ -458,7 +454,69 @@
         "signature",
         "published"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "package",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm tauri build",
+          "cwd": ".",
+          "at": "2026-11-29T00:02:16.000Z",
+          "environment": {
+            "os": "Windows 26H2 x64",
+            "rust": "Rust 1.98.1 MSVC",
+            "node": "Node v24.19.0, pnpm 12.4.1"
+          },
+          "exit_code": 0,
+          "output": "Finished 1 bundle. NSIS 0.8.0: 10799596 байт, SHA-256 cbcc518c0b53314ba2ef6d575b94025a8e0ac22e9c56928ef4aa108028edfaf4. Release EXE 0.8.0 прошёл ONNX IPC smoke.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "signature",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm release:assets --notes-file docs/releases/v0.8.0.notes.txt; verify-assets.ps1",
+          "cwd": ".",
+          "at": "2026-11-29T00:03:40.992Z",
+          "environment": {
+            "os": "Windows 26H2 x64",
+            "signer": "Tauri CLI, libminisign_verify",
+            "node": "Node v24.19.0, pnpm 12.4.1"
+          },
+          "exit_code": 0,
+          "output": "Updater signature verified against the public key in tauri.conf.json. Сверены SHA-256 и latest.json с двуязычными заметками.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "ci",
+          "status": "PASS",
+          "method": "command",
+          "command": "gh run watch 46204248913 --exit-status --interval 25",
+          "cwd": ".",
+          "at": "2026-11-29T00:20:35.000Z",
+          "environment": {
+            "host": "GitHub Actions windows-latest"
+          },
+          "exit_code": 0,
+          "output": "Quality gates (Windows): success; все гейты, включая NSIS, пройдены на head PR #64.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        },
+        {
+          "id": "published",
+          "status": "PASS",
+          "method": "command",
+          "command": "gh api repos/dimasiksuleyman-sudo/glagol/releases/latest, curl.exe, verify-assets.ps1",
+          "cwd": ".",
+          "at": "2026-11-29T00:21:57.840Z",
+          "environment": {
+            "host": "Windows 26H2 x64",
+            "source": "Публичный GitHub Release и endpoint приложения"
+          },
+          "exit_code": 0,
+          "output": "v0.8.0 latest. Скачаны manifest, установщик и SHA256SUMS; SHA-256 и подпись совпали, тег указывает на merge PR #64.",
+          "evidence": "docs/workstreams/gigaam-v4/log.md"
+        }
+      ]
     }
   ]
 }
