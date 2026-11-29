@@ -186,3 +186,23 @@ Codex, ветка codex/gigaam-v4-g9. База scope local, SHA a6bcd91, с ло
 | `pnpm runbook:test` | 0 | 53 passed, 0 failed |
 
 В техническом логе пилота на этом компьютере 8 совпадений по `local dictation result` для GigaAM v4 ONNX, все с исходом `Pasted`, release_to_text_ms от 515 до 1983. Записи подтверждают исходы вставки без разбивки по хоткеям и окнам. Содержимое диктовки в журнал не переносилось.
+
+## 2026-11-29T00:03:40.992Z — G9: установщик пересобран и подписан
+
+Локальный кандидат собран из чистого дерева (scope local, SHA 307782695d0c0ebfc644594417162bf99e5fe21b). `pnpm tauri build` — код 0, `Finished 1 bundle`, Windows 26H2 x64, Rust 1.98.1 MSVC, Node v24.19.0, pnpm 12.4.1. Версия release EXE — 0.8.0. NSIS: 10799596 байт, SHA-256 cbcc518c0b53314ba2ef6d575b94025a8e0ac22e9c56928ef4aa108028edfaf4.
+
+`onnx-venv/Scripts/python.exe pilot-exe-smoke.py` на синтетическом WAV — код 0, `PACKAGED EXE ONNX IPC PASS: ready, accept, decode, clean exit`. Проверен локальный release EXE без установки. `verify-assets.ps1` — код 0, `Updater signature verified against the public key in tauri.conf.json`. `pnpm release:assets --notes-file docs/releases/v0.8.0.notes.txt` — код 0, созданы latest.json и SHA256SUMS.txt. Повторный `verify-assets.ps1` подтвердил SHA-256, подпись, версию, два Windows x64 URL и совпадение двуязычных заметок.
+
+В PR #64 Windows CI для этого SHA ещё шёл. Следующий шаг — зелёный CI, сверка дерева после слияния, выпуск с проверенными артефактами и проверка ответа публичного endpoint обновлений. Чистая установка и автообновление установленного экземпляра — NOT_RUN.
+
+## 2026-11-29T00:21:57.840Z — G9: опубликован Glagol 0.8.0
+
+Точный кандидат scope local, SHA 307782695d0c0ebfc644594417162bf99e5fe21b. `gh run watch 46204248913 --exit-status --interval 25` — код 0, `Quality gates (Windows)`, success. Пройдены runbook tests, проверка контекста, TypeScript, fmt, clippy, Rust-тесты и NSIS. [Прогон CI](https://github.com/dimasiksuleyman-sudo/glagol/actions/runs/46204248913).
+
+[PR #64](https://github.com/dimasiksuleyman-sudo/glagol/pull/64) слит в main по распоряжению пользователя. Scope main и release: SHA 6641b7e9b9885a31ae8e8c0d70eab0d1d87cdab2, тег v0.8.0. `git rev-parse` подтвердил одно дерево 70e7ef65e58030b31cebaafd2e36cff919c4f43a у merge и кандидата. `gh api repos/dimasiksuleyman-sudo/glagol/readme` — код 0, корневой README с main имеет уже проверенный blob 42e132472482fe2a1bcd45351c45c28bb56f2ed5. В README доступны обе языковые версии описания GigaAM v4 и ссылка на актуальный выпуск.
+
+`node check-built-ui.cjs` из временного каталога, Chromium, `vite preview` и имитация Tauri IPC — код 0. RU/EN: `PASS: Help steps, Show opened Manage models, variable TTS wait`. Проверен интерфейс из production bundle, без запуска нативного окна.
+
+[Выпуск v0.8.0](https://github.com/dimasiksuleyman-sudo/glagol/releases/tag/v0.8.0) опубликован latest. `gh api repos/dimasiksuleyman-sudo/glagol/releases/latest`, `git fetch` тега, `curl.exe` публичного latest.json, установщика и SHA256SUMS.txt, затем `verify-assets.ps1` — коды 0. Ответ endpoint программы содержит версию 0.8.0, оба Windows x64 URL, подпись и неизменённые заметки RU/EN. Скачанный установщик: 10799596 байт, SHA-256 cbcc518c0b53314ba2ef6d575b94025a8e0ac22e9c56928ef4aa108028edfaf4. Решающая строка `Updater signature verified against the public key in tauri.conf.json`.
+
+Чистая установка, установка автообновления предыдущим экземпляром, ручная сверка обоих хоткеев в двух окнах и двухдневная статистика остаются NOT_RUN. G9 завершён, claim снят. Серия терминальна с сохранённой отменой G4/G5, выбранные параллельные серии продолжают работу.

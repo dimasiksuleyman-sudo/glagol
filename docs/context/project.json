@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-11-13T20:05:00.000Z",
+  "observed_at": "2026-11-29T00:21:57.840Z",
   "active_workstream": [
     "tts-qwen",
     "outlook-paste",
     "code-signing",
     "promotion",
-    "fixes-0.7.1",
-    "gigaam-v4"
+    "fixes-0.7.1"
   ],
   "links": [
     "AGENTS.md",
@@ -63,9 +62,9 @@
       "id": "build",
       "label": "Локальная сборка",
       "status": "observed",
-      "summary": "NSIS 0.5.0: 9947426 байт (+1,73% к 0.4.1), SHA-256 6d9d567975779eb9e157063ac34c7a132a5f88deb3c5107cbd22164eecdda762. Локальные автоматические гейты и native speech smoke PASS. Установка, ручная QA и публикация учтены отдельными наблюдениями ниже.",
-      "observed_at": "2026-09-24T22:41:57.739Z",
-      "source": "docs/workstreams/english-first/qa.md"
+      "summary": "NSIS 0.8.0: 10799596 байт, SHA-256 cbcc518c0b53314ba2ef6d575b94025a8e0ac22e9c56928ef4aa108028edfaf4. Локальный EXE прошёл ONNX IPC smoke, подпись установщика проверена.",
+      "observed_at": "2026-11-29T00:02:16.000Z",
+      "source": "docs/workstreams/gigaam-v4/log.md"
     },
     {
       "id": "installed",
@@ -79,9 +78,9 @@
       "id": "published",
       "label": "Публикация",
       "status": "observed",
-      "summary": "GitHub Release v0.6.6 опубликован как latest (тег → merge e687e62, PR #52, CI success). Установщик 10355410 байт, SHA-256 6f48efde5c9852cbcaa2c603b10ee8a24292779c0a0d7e3b4f14a837c45392d2 совпал с SHA256SUMS; latest.json по адресу программы совпадает, заметки RU/EN целы; подпись проверена minisign встроенным ключом 82D55017631804B2.",
-      "observed_at": "2026-11-13T20:05:00.000Z",
-      "source": "docs/workstreams/filler-sounds/log.md"
+      "summary": "GitHub Release v0.8.0 опубликован latest (PR #64, Windows CI success). Скачаны публичные latest.json, установщик и SHA256SUMS.txt. Установщик 10799596 байт, SHA-256 cbcc518c0b53314ba2ef6d575b94025a8e0ac22e9c56928ef4aa108028edfaf4, подпись обновления подтверждена.",
+      "observed_at": "2026-11-29T00:21:57.840Z",
+      "source": "docs/workstreams/gigaam-v4/log.md"
     },
     {
       "id": "qa-environment",
@@ -191,6 +190,22 @@
       "sha": "0dc78220a2eded7ec196bbd1749c71d025dc521c",
       "scope": "release",
       "ref": "refs/tags/v0.6.0"
+    },
+    {
+      "id": "glagol-0-8-0-local-build",
+      "sha": "307782695d0c0ebfc644594417162bf99e5fe21b",
+      "scope": "local"
+    },
+    {
+      "id": "glagol-0-8-0-main",
+      "sha": "6641b7e9b9885a31ae8e8c0d70eab0d1d87cdab2",
+      "scope": "main"
+    },
+    {
+      "id": "release-0-8-0",
+      "sha": "6641b7e9b9885a31ae8e8c0d70eab0d1d87cdab2",
+      "scope": "release",
+      "ref": "refs/tags/v0.8.0"
     }
   ]
 }
