@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "dictation-translation",
+  "title": "Локальный перевод русской диктовки на английский",
+  "status": "paused",
+  "next": "T1",
+  "reason": "План подготовлен для передачи агенту. Реализация начнётся с T1 по поручению пользователя.",
+  "claim": null,
+  "links": [
+    "docs/workstreams/dictation-translation/README.md",
+    "docs/workstreams/dictation-translation/log.md",
+    "docs/runbooks/dictation-smoke.md",
+    "docs/runbooks/windows-build.md"
+  ],
+  "steps": [
+    {
+      "id": "T1",
+      "title": "Подготовить воспроизводимый комплект модели и движка",
+      "status": "pending",
+      "depends_on": [],
+      "required": [
+        "runtime",
+        "artifacts"
+      ],
+      "checks": []
+    },
+    {
+      "id": "T2",
+      "title": "Подключить поставку компонента и локальный worker",
+      "status": "pending",
+      "depends_on": [
+        "T1"
+      ],
+      "required": [
+        "installation",
+        "worker"
+      ],
+      "checks": []
+    },
+    {
+      "id": "T3",
+      "title": "Провести результат перевода через общую доставку диктовки",
+      "status": "pending",
+      "depends_on": [
+        "T2"
+      ],
+      "required": [
+        "routing",
+        "delivery"
+      ],
+      "checks": []
+    },
+    {
+      "id": "T4",
+      "title": "Добавить настройку и интерактивную справку RU/EN",
+      "status": "pending",
+      "depends_on": [
+        "T3"
+      ],
+      "required": [
+        "settings",
+        "help"
+      ],
+      "checks": []
+    },
+    {
+      "id": "T5",
+      "title": "Собрать и передать пользователю локальный пилот",
+      "status": "pending",
+      "depends_on": [
+        "T4"
+      ],
+      "required": [
+        "build",
+        "handoff"
+      ],
+      "checks": []
+    }
+  ]
+}
