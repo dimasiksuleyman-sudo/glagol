@@ -3,7 +3,7 @@
   "id": "dictation-translation",
   "title": "Локальный перевод русской диктовки на английский",
   "status": "active",
-  "next": "T3",
+  "next": "T4",
   "reason": null,
   "claim": null,
   "links": [
@@ -109,7 +109,7 @@
     {
       "id": "T3",
       "title": "Провести результат перевода через общую доставку диктовки",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "T2"
       ],
@@ -117,7 +117,40 @@
         "routing",
         "delivery"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "routing",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib dictation:: -- --quiet",
+          "cwd": ".",
+          "at": "2026-11-29T17:19:23.351Z",
+          "environment": {
+            "os": "Windows 11 x64, 26300",
+            "rust": "Rust 1.98.1 MSVC",
+            "test": "Подмены распознавания, перевода, вставки и буфера. Реальная in-memory SQLite."
+          },
+          "exit_code": 0,
+          "output": "178 passed, 0 failed, 1 ignored. Отсутствующий ключ, выключенная опция, EN, auto, сервер и облако обходят перевод. Для локального RU с опцией очищенная строка передаётся один раз.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        },
+        {
+          "id": "delivery",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib dictation:: -- --quiet",
+          "cwd": ".",
+          "at": "2026-11-29T17:19:23.351Z",
+          "environment": {
+            "os": "Windows 11 x64, 26300",
+            "rust": "Rust 1.98.1 MSVC",
+            "test": "Подмены распознавания, перевода, вставки и буфера. Реальная in-memory SQLite."
+          },
+          "exit_code": 0,
+          "output": "178 passed, 0 failed, 1 ignored. Внутренняя вставка, режим буфера, отказ авто-вставки, пустой ответ, сбой, таймаут, согласие на историю и учёт распознанных секунд проверены.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        }
+      ]
     },
     {
       "id": "T4",

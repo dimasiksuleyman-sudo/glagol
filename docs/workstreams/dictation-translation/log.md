@@ -35,3 +35,18 @@ container.exe <offline> t2-check.py — код 0, WSAEACCES 10013, два кор
 
 Из корня: cargo fmt --manifest-path src-tauri/Cargo.toml --check — код 0; cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings — код 0, Finished dev profile; cargo test --locked --manifest-path src-tauri/Cargo.toml — код 0, 465 passed, 8 ignored. pnpm runbook:test — код 0, 53 passed. Пользовательские сценарии через хоткей относятся к T3/T4. NEXT T3, claim снят.
 Итоговые проверки из корня: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).
+
+## 2026-11-29T17:12:26.046Z — T3 взят в работу
+
+База T2 {"scope":"local","sha":"bf7df9e"}. T2 ещё в локальной ветке. Работаю с общей сессией диктовки, учётом распознавания и статусом перевода.
+
+## 2026-11-29T17:16:56.871Z — T3: общая сессия диктовки
+
+Сессия читает dictation_translate_to_english вместе с активным профилем. Опция действует при явно выбранном русском языке в локальном режиме. Оба хоткея продолжают вызывать общий on_pressed и run_session. После очистки текста сессия ждёт перевод с общим пределом 60 секунд и передаёт готовую строку существующей вставке. Ошибка перевода учитывает длительность распознанной речи, история по согласию хранит только доставленный текст или сообщение об ошибке. В индикаторе есть состояние translating на RU/EN. Запущены гейты Rust, сборка frontend и тесты ранбука.
+
+## 2026-11-29T17:19:23.351Z — T3 завершён
+
+Windows 11 x64 26300, Rust 1.98.1 MSVC, Node v24.19.0, pnpm 12.4.1. Из корня: `cargo test --locked --manifest-path src-tauri/Cargo.toml --lib dictation:: -- --quiet` — код 0, 178 passed, 0 failed, 1 ignored. Подмены проверили очистку до перевода, вставку ровно один раз, буфер при отказе авто-вставки и сохранность буфера при пустом ответе, сбое и задержке. Проверки SQLite подтвердили учёт распознавания после сбоя и opt-in историю без исходного текста. Оба хоткея сходятся в on_pressed и run_session, проверено по коду. Физические хоткеи и оценка перевода — NOT_RUN.
+
+`cargo fmt --manifest-path src-tauri/Cargo.toml --check`, `cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`, `cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet` — коды 0, 471 passed, 8 ignored в полном прогоне. `pnpm exec tsc --noEmit` и `pnpm build` — коды 0, I18N PASS: 534 keys, Vite built. `pnpm runbook:test` — код 0, 53 passed, 0 failed. NEXT T4, claim снят.
+Итоговые проверки из корня: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).

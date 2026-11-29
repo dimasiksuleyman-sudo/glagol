@@ -23,6 +23,7 @@ export const messages = {
   "Change": "Change",
   "Preparing microphone…": "Preparing microphone…",
   "Transcribing…": "Transcribing…",
+  "Translating…": "Translating…",
   " · limited to 60 s": " · limited to 60 s",
   "Russian": "Russian",
   "Synthesize": "Synthesize",

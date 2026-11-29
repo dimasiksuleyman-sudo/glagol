@@ -11,7 +11,7 @@ export function useDictationBusy() {
     let disposed = false, eventSeen = false;
     const listener = listen<DictationState>(DICTATION_STATE_EVENT, ({ payload }) => {
       eventSeen = true;
-      if (!disposed) setBusy(["starting", "recording", "processing"].includes(payload.kind));
+      if (!disposed) setBusy(["starting", "recording", "processing", "translating"].includes(payload.kind));
     });
     void listener.then(() => invoke<boolean>("is_dictating")).then(value => { if (!disposed && !eventSeen) setBusy(value); }).catch(() => undefined);
     return () => { disposed = true; void listener.then(stop => stop()); };

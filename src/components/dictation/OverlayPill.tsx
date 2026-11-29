@@ -187,10 +187,11 @@ function PillContent({ state, level }: { state: DictationState; level: number })
         </>
       );
     case "processing":
+    case "translating":
       return (
         <>
           <span style={spinnerStyle} aria-hidden />
-          <span style={labelStyle}>{t("Transcribing…")}</span>
+          <span style={labelStyle}>{state.kind === "translating" ? t("Translating…") : t("Transcribing…")}</span>
         </>
       );
     case "done": {

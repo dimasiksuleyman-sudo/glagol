@@ -1,5 +1,9 @@
 [
   {
+    "en": "Translation failed. Check the model or turn off translation.",
+    "ru": "Сбой перевода. Проверьте модель или отключите перевод."
+  },
+  {
     "en": "Experimental Russian dictation on the processor.",
     "ru": "Экспериментальная русская диктовка на процессоре."
   },

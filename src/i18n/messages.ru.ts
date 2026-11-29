@@ -24,6 +24,7 @@ export const messages: {[K in keyof typeof en]: string} = {
   "Change": "Изменить",
   "Preparing microphone…": "Подготовка микрофона…",
   "Transcribing…": "Распознаю…",
+  "Translating…": "Переводим…",
   " · limited to 60 s": " · обрезано по 60 с",
   "Russian": "Русский",
   "Synthesize": "Озвучить",

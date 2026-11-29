@@ -10,13 +10,13 @@
 Репозиторий dimasiksuleyman-sudo/glagol. Возьми NEXT серии dictation-translation.
 Прочитай AGENTS.md, CLAUDE.md, docs/STATUS.md и README.md, state.json, log.md этой серии.
 Сверь git status --short --branch, git log -5 --oneline, git diff и git diff --cached.
-Выполни git fetch origin main. Если результат T2 уже в origin/main, создай свою ветку
-от origin/main, например git switch -c codex/dictation-translation-t3 origin/main.
-Если T2 пока только на этом ПК, используй git switch -c codex/dictation-translation-t3 codex/dictation-translation-t2.
-На другой машине сначала получи коммит T2. Для Claude используй свою ветку claude/...
+Выполни git fetch origin main. Если результат T3 уже в origin/main, создай свою ветку
+от origin/main, например git switch -c codex/dictation-translation-t4 origin/main.
+Если T3 пока только на этом ПК, используй git switch -c codex/dictation-translation-t4 codex/dictation-translation-t3.
+На другой машине сначала получи коммит T3. Для Claude используй свою ветку claude/...
 При свободном claim поставь текущему шагу in_progress и заполни claim (owner, at в UTC, branch).
-Запиши базовый SHA и зависимость от T2 в журнал. Для T3 начни с T2-windows.md и src-tauri/src/translation/.
-Качество перевода оценит пользователь. Твоя задача в T3 — провести необязательный перевод через общую доставку диктовки.
+Запиши базовый SHA и зависимость от T3 в журнал. Для T4 начни с T2-windows.md, src-tauri/src/translation/ и src-tauri/src/commands/dictation.rs.
+Качество перевода оценит пользователь. Твоя задача в T4 — управление установкой, переключатель и справка.
 Закрой шаг фактическими проверками по AGENTS.md, обнови NEXT, очисти claim,
 выполни pnpm context:refresh и pnpm runbook:check. Укажи точку продолжения.
 ```
@@ -59,6 +59,8 @@
 - **Выход T2:** в чистом тестовом профиле можно установить или импортировать комплект, работать офлайн, восстановиться после остановки worker и удалить компонент. Проверки `installation`, `worker` фиксируют технические исходы.
 
 ### T3. Встроить перевод между распознаванием и вставкой
+
+Сессия читает булев ключ `dictation_translate_to_english` из `app_settings`. Значение `true` включает перевод при явном русском языке в локальном профиле. Вызов относится к одной сессии диктовки. В T4 читать и записывать этот же ключ через команды Rust, а готовность файлов получать отдельно у менеджера перевода.
 
 - В `src-tauri/src/dictation/session.rs` прочитать сохранённую настройку вместе с языком и режимом и зафиксировать их для одной сессии. Передать переводчик и режим в `run_dictation` в `src-tauri/src/dictation/pipeline.rs`. Это общий путь после завершения записи, включая локальный streaming-провайдер.
 - Сохранить порядок обработки: распознавание → существующая очистка слов-паразитов → проверка пустого текста → необязательный перевод → одна доставка через `insert_transcript`. Сохранить существующие исходы для тишины, короткой и отменённой записи. Условия фокуса, внутренний редактор и восстановление буфера уже реализованы в `dictation/insert.rs` и `src/lib/dictation-insert.ts`.

@@ -20,6 +20,7 @@ use worker::Worker;
 
 const MANIFEST: &str =
     include_str!("../../../docs/workstreams/dictation-translation/T1-artifacts.json");
+pub(crate) const MODEL_ID: &str = "opus-mt-tc-big-zle-en";
 const EXECUTABLE: &str = "glagol-translation-worker.exe";
 const ACTIVE: &str = "opus-mt-ct2-4.9.1";
 const STAGING: &str = "opus-mt-ct2-4.9.1.incoming";

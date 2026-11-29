@@ -444,6 +444,7 @@ export type DictationState =
   | { kind: "starting" }
   | { kind: "recording" }
   | { kind: "processing" }
+  | { kind: "translating" }
   | { kind: "done"; disposition: DictationDisposition; truncated: boolean }
   | { kind: "error"; message: string };
 

@@ -34,8 +34,8 @@
 //! the flow continues. `truncated` rides all the way to the `done` event so the
 //! user sees "обрезано по 60 с" rather than a silent truncation.
 
-use std::sync::Mutex;
 use std::time::{Duration, Instant};
+use std::{future::Future, pin::Pin, sync::Mutex};
 
 use tokio::sync::oneshot;
 
@@ -45,6 +45,10 @@ use super::insert::{
 use super::{DictationPhase, PcmAudio, RecorderError, RecorderHandle, StartedInfo};
 use crate::commands::dictation::{recorder_error_to_user_facing_ru, stt_error_to_user_facing_ru};
 use crate::stt::{wav, SttProvider};
+use crate::translation::{self, Translation};
+
+const TRANSLATION_TIMEOUT: Duration = Duration::from_secs(60);
+const TRANSLATION_FAILED: &str = "Translation failed. Check the model or turn off translation.";
 
 /// Broadcast event name carrying the dictation state-machine transitions (D7).
 /// Kept in lock-step with `DICTATION_STATE_EVENT` in `src/lib/tauri.ts`.
@@ -142,6 +146,8 @@ pub enum DictationState {
     Recording,
     /// Recording stopped, transcription in flight — the pill shows «Распознаю…».
     Processing,
+    /// Recognition is complete and the final text is being translated.
+    Translating,
     /// Terminal success/silent-discard. `disposition` says what happened;
     /// `truncated` is `true` only when the 60 s cap forced finalization.
     Done {
@@ -233,10 +239,12 @@ pub enum DictationOutcome {
     /// Nothing delivered — filtered clip or empty transcript. Never written to
     /// history (D2: `discarded` has no transcript to record).
     Discarded(DiscardReason),
-    /// A recorder / provider / clipboard error was surfaced as an `error` event.
-    /// `message` is the Russian sentence shown to the user, persisted as the
-    /// history row's `error_message` when history is on (D2).
-    Failed { message: String },
+    /// An error was surfaced. If translation failed after recognition, retain
+    /// the audio duration for usage accounting without retaining the source text.
+    Failed {
+        message: String,
+        recognized_duration_ms: Option<u32>,
+    },
 }
 
 /// Per-run knobs. `device`/`lang`/`mode` come from persisted STT settings;
@@ -272,6 +280,23 @@ impl DictationOpts {
     }
 }
 
+/// Optional post-recognition translator for the session.
+pub trait DictationTranslator: Sync {
+    fn translate<'a>(
+        &'a self,
+        text: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<String, translation::Error>> + Send + 'a>>;
+}
+
+impl DictationTranslator for Translation {
+    fn translate<'a>(
+        &'a self,
+        text: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<String, translation::Error>> + Send + 'a>> {
+        Box::pin(Translation::translate(self, text))
+    }
+}
+
 /// The borrowed dependencies [`run_dictation`] drives. Bundled into a struct so
 /// the function signature stays readable as the seam count grows.
 pub struct DictationDeps<'a, R, P, I, C, E>
@@ -284,6 +309,7 @@ where
 {
     pub recorder: &'a R,
     pub provider: &'a P,
+    pub translator: Option<&'a dyn DictationTranslator>,
     /// Keystroke synthesis seam (D8). Real impl: `insert::SystemInserter`.
     pub inserter: &'a I,
     /// Clipboard get/set seam (D8). Real impl: `insert::ArboardClipboard`.
@@ -382,7 +408,7 @@ where
                 );
             }
         }
-        Err(e) => return fail(&deps, recorder_error_to_user_facing_ru(&e)),
+        Err(e) => return fail(&deps, recorder_error_to_user_facing_ru(&e), None),
     }
     deps.emitter.emit_state(DictationState::Recording);
 
@@ -406,7 +432,7 @@ where
     let diagnostic_model = deps.provider.diagnostic_model();
     let pcm = match deps.recorder.stop().await {
         Ok(pcm) => pcm,
-        Err(e) => return fail(&deps, recorder_error_to_user_facing_ru(&e)),
+        Err(e) => return fail(&deps, recorder_error_to_user_facing_ru(&e), None),
     };
 
     // Silence filter (D8). Compute + log RMS for every clip (D8-a), then decide.
@@ -456,7 +482,7 @@ where
                 stt_ms = stt_started.elapsed().as_millis() as u64,
                 "dictation recognition failed"
             );
-            return fail(&deps, stt_error_to_user_facing_ru(&e));
+            return fail(&deps, stt_error_to_user_facing_ru(&e), None);
         }
     };
     let stt_ms = stt_started.elapsed().as_millis() as u64;
@@ -481,13 +507,40 @@ where
         return discard(&deps, DiscardReason::EmptyTranscript);
     }
 
+    let (text, translation_ms) = if let Some(translator) = deps.translator {
+        deps.emitter.emit_state(DictationState::Translating);
+        let started = Instant::now();
+        let result = tokio::time::timeout(TRANSLATION_TIMEOUT, translator.translate(text))
+            .await
+            .unwrap_or(Err(translation::Error::Timeout));
+        let elapsed_ms = started.elapsed().as_millis() as u64;
+        match result {
+            Ok(translated) if !translated.trim().is_empty() => {
+                (translated.trim().to_owned(), Some(elapsed_ms))
+            }
+            result => {
+                tracing::warn!(
+                    model = translation::MODEL_ID,
+                    translation_ms = elapsed_ms,
+                    stt_ms,
+                    release_to_text_ms = released_at.elapsed().as_millis() as u64,
+                    error = ?result.err().unwrap_or(translation::Error::Inference),
+                    "local dictation translation failed"
+                );
+                return fail(&deps, TRANSLATION_FAILED.into(), Some(pcm.duration_ms));
+            }
+        }
+    } else {
+        (text.to_owned(), None)
+    };
+
     // Deliver: snapshot → clipboard → paste → restore, all behind the seams and
     // off the async worker (D6/D9). `enigo` + `arboard` are both blocking, so the
     // whole insertion runs in one `spawn_blocking`; the seams are cheap `Clone`s
     // that construct their real OS handle per call (D8).
     let inserter = deps.inserter.clone();
     let clipboard = deps.clipboard.clone();
-    let owned = text.to_string();
+    let owned = text.clone();
     let mode = opts.mode;
     let insert_started = Instant::now();
     let delivery =
@@ -499,6 +552,8 @@ where
             model,
             duration_ms = pcm.duration_ms,
             stt_ms,
+            translation_ms,
+            translation_model = translation_ms.map(|_| translation::MODEL_ID),
             insert_ms = insert_started.elapsed().as_millis() as u64,
             release_to_text_ms = released_at.elapsed().as_millis() as u64,
             outcome = ?delivery.as_ref().ok(),
@@ -509,6 +564,7 @@ where
         duration_ms = pcm.duration_ms,
         stop_ms,
         stt_ms,
+        translation_ms,
         insert_ms = insert_started.elapsed().as_millis() as u64,
         release_to_text_ms = released_at.elapsed().as_millis() as u64,
         "dictation latency"
@@ -524,6 +580,7 @@ where
                     return fail(
                         &deps,
                         "Буфер обмена занят другим приложением. Попробуйте ещё раз.".to_string(),
+                        None,
                     );
                 }
             };
@@ -535,17 +592,21 @@ where
             DictationOutcome::Delivered {
                 truncated: pcm.truncated,
                 duration_ms: pcm.duration_ms,
-                text: text.to_string(),
+                text,
                 disposition,
             }
         }
         // spawn_blocking join failure (panic inside the blocking task).
-        Err(e) => fail(&deps, format!("Не удалось выполнить вставку: {e}.")),
+        Err(e) => fail(&deps, format!("Не удалось выполнить вставку: {e}."), None),
     }
 }
 
 /// Emit an `error` event, reset the phase, and report failure.
-fn fail<R, P, I, C, E>(deps: &DictationDeps<'_, R, P, I, C, E>, message: String) -> DictationOutcome
+fn fail<R, P, I, C, E>(
+    deps: &DictationDeps<'_, R, P, I, C, E>,
+    message: String,
+    recognized_duration_ms: Option<u32>,
+) -> DictationOutcome
 where
     R: RecorderControl,
     P: SttProvider,
@@ -557,7 +618,10 @@ where
         message: message.clone(),
     });
     set_phase(deps.phase, DictationPhase::Idle);
-    DictationOutcome::Failed { message }
+    DictationOutcome::Failed {
+        message,
+        recognized_duration_ms,
+    }
 }
 
 /// Emit a silent-discard `done` event, reset the phase, and report the reason.
@@ -692,6 +756,195 @@ mod tests {
         PcmAudio::from_samples_16k(vec![amp; n], truncated)
     }
 
+    enum TranslationReply {
+        Text(&'static str),
+        Fail,
+        Late,
+    }
+
+    struct FakeTranslator {
+        reply: TranslationReply,
+        requests: Mutex<Vec<String>>,
+    }
+
+    impl FakeTranslator {
+        fn new(reply: TranslationReply) -> Self {
+            Self {
+                reply,
+                requests: Mutex::default(),
+            }
+        }
+    }
+
+    impl DictationTranslator for FakeTranslator {
+        fn translate<'a>(
+            &'a self,
+            text: &'a str,
+        ) -> Pin<Box<dyn Future<Output = Result<String, translation::Error>> + Send + 'a>> {
+            Box::pin(async move {
+                self.requests.lock().unwrap().push(text.to_owned());
+                match self.reply {
+                    TranslationReply::Text(text) => Ok(text.into()),
+                    TranslationReply::Fail => Err(translation::Error::Worker),
+                    TranslationReply::Late => {
+                        tokio::time::sleep(TRANSLATION_TIMEOUT + Duration::from_secs(1)).await;
+                        Ok("late text".into())
+                    }
+                }
+            })
+        }
+    }
+
+    async fn translated_run(
+        source: &str,
+        translator: &FakeTranslator,
+        inserter: &FakeInserter,
+        clipboard: &FakeClipboard,
+        mode: InsertionMode,
+    ) -> (DictationOutcome, Vec<DictationState>) {
+        let (tx, rx) = oneshot::channel();
+        tx.send(StopSignal::Release).unwrap();
+        let emitter = FakeEmitter::default();
+        let phase = Mutex::new(DictationPhase::Idle);
+        let outcome = run_dictation(
+            DictationDeps {
+                recorder: &FakeRecorder::ok(Ok(loud_clip(1500, 8000, false))),
+                provider: &FakeStt::text(source),
+                translator: Some(translator),
+                inserter,
+                clipboard,
+                emitter: &emitter,
+                phase: &phase,
+            },
+            DictationOpts::new(None, Some("ru".into()), mode).with_remove_fillers(true),
+            rx,
+        )
+        .await;
+        assert_eq!(*phase.lock().unwrap(), DictationPhase::Idle);
+        (outcome, emitter.states())
+    }
+
+    #[tokio::test]
+    async fn translation_routes_cleaned_text_and_delivers_to_app_once() {
+        let translator = FakeTranslator::new(TranslationReply::Text(" English output "));
+        let inserter = FakeInserter::own_window(true);
+        let clipboard = FakeClipboard::with_text("prior clipboard");
+        let (outcome, states) = translated_run(
+            "Эм-м, давай завтра.",
+            &translator,
+            &inserter,
+            &clipboard,
+            InsertionMode::Paste,
+        )
+        .await;
+
+        assert_eq!(*translator.requests.lock().unwrap(), ["Давай завтра."]);
+        assert_eq!(inserter.calls(), ["insert_in_app"]);
+        assert_eq!(inserter.in_app_texts(), ["English output"]);
+        assert!(clipboard.writes().is_empty());
+        assert_eq!(
+            outcome,
+            DictationOutcome::Delivered {
+                truncated: false,
+                duration_ms: 1500,
+                text: "English output".into(),
+                disposition: Disposition::Pasted,
+            }
+        );
+        assert!(matches!(
+            &states[2..],
+            [
+                DictationState::Processing,
+                DictationState::Translating,
+                DictationState::Done { .. }
+            ]
+        ));
+    }
+
+    #[tokio::test]
+    async fn translation_respects_clipboard_mode_and_blocked_paste() {
+        for mode in [InsertionMode::ClipboardOnly, InsertionMode::Paste] {
+            let translator = FakeTranslator::new(TranslationReply::Text("English output"));
+            let inserter = FakeInserter::blocked_preparation();
+            let clipboard = FakeClipboard::with_text("prior clipboard");
+            let (outcome, _) =
+                translated_run("проверка", &translator, &inserter, &clipboard, mode).await;
+
+            assert!(matches!(
+                outcome,
+                DictationOutcome::Delivered {
+                    disposition: Disposition::Clipboard,
+                    ..
+                }
+            ));
+            assert_eq!(translator.requests.lock().unwrap().len(), 1);
+            assert_eq!(clipboard.writes(), ["English output"]);
+            assert_eq!(
+                inserter.calls(),
+                if mode == InsertionMode::Paste {
+                    &["prepare_paste"][..]
+                } else {
+                    &[]
+                }
+            );
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn translation_errors_and_late_reply_leave_delivery_untouched() {
+        for reply in [
+            TranslationReply::Fail,
+            TranslationReply::Text(" "),
+            TranslationReply::Late,
+        ] {
+            let translator = FakeTranslator::new(reply);
+            let inserter = FakeInserter::default();
+            let clipboard = FakeClipboard::with_text("prior clipboard");
+            let (outcome, states) = translated_run(
+                "проверка",
+                &translator,
+                &inserter,
+                &clipboard,
+                InsertionMode::Paste,
+            )
+            .await;
+            assert!(matches!(
+                outcome,
+                DictationOutcome::Failed {
+                    recognized_duration_ms: Some(1500),
+                    ..
+                }
+            ));
+            assert!(matches!(states.last(), Some(DictationState::Error { .. })));
+            assert!(inserter.calls().is_empty());
+            assert!(clipboard.writes().is_empty());
+            assert_eq!(clipboard.content().as_deref(), Some("prior clipboard"));
+        }
+    }
+
+    #[tokio::test]
+    async fn translation_skips_transcript_emptied_by_filler_removal() {
+        let translator = FakeTranslator::new(TranslationReply::Fail);
+        let inserter = FakeInserter::default();
+        let clipboard = FakeClipboard::with_text("prior clipboard");
+        let (outcome, states) = translated_run(
+            "Э-э... хм.",
+            &translator,
+            &inserter,
+            &clipboard,
+            InsertionMode::Paste,
+        )
+        .await;
+        assert_eq!(
+            outcome,
+            DictationOutcome::Discarded(DiscardReason::EmptyTranscript)
+        );
+        assert!(!states.contains(&DictationState::Translating));
+        assert!(translator.requests.lock().unwrap().is_empty());
+        assert!(inserter.calls().is_empty());
+        assert!(clipboard.writes().is_empty());
+    }
+
     /// Assemble deps + fired-release and run the pipeline to completion.
     ///
     /// Uses [`InsertionMode::ClipboardOnly`] so the plan is a single `SetText`
@@ -713,6 +966,7 @@ mod tests {
             DictationDeps {
                 recorder,
                 provider,
+                translator: None,
                 inserter,
                 clipboard,
                 emitter,
@@ -769,6 +1023,7 @@ mod tests {
             DictationDeps {
                 recorder: &recorder,
                 provider: &provider,
+                translator: None,
                 inserter: &inserter,
                 clipboard: &clipboard,
                 emitter: &emitter,
@@ -808,6 +1063,7 @@ mod tests {
             DictationDeps {
                 recorder: &recorder,
                 provider: &provider,
+                translator: None,
                 inserter: &inserter,
                 clipboard: &clipboard,
                 emitter: &emitter,
@@ -902,6 +1158,7 @@ mod tests {
             DictationDeps {
                 recorder: &recorder,
                 provider: &provider,
+                translator: None,
                 inserter: &FakeInserter::default(),
                 clipboard,
                 emitter: &FakeEmitter::default(),
@@ -924,6 +1181,7 @@ mod tests {
             DictationDeps {
                 recorder: &recorder,
                 provider: &provider,
+                translator: None,
                 inserter: &FakeInserter::default(),
                 clipboard: &clipboard,
                 emitter: &FakeEmitter::default(),
@@ -1234,6 +1492,7 @@ mod tests {
             DictationDeps {
                 recorder: &recorder,
                 provider: &provider,
+                translator: None,
                 inserter: &inserter,
                 clipboard: &clipboard,
                 emitter: &emitter,
@@ -1338,6 +1597,7 @@ mod tests {
             DictationDeps {
                 recorder: &recorder,
                 provider: &provider,
+                translator: None,
                 inserter: &inserter,
                 clipboard: &clipboard,
                 emitter: &emitter,

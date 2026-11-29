@@ -65,6 +65,7 @@ const KEY_HISTORY_ENABLED: &str = "dictation_history_enabled";
 const KEY_PROVIDER: &str = "stt_provider";
 /// Remove hesitation sounds («эм», «э-э», "um") before insertion. Default on.
 const KEY_REMOVE_FILLERS: &str = "dictation_remove_fillers";
+pub(crate) const KEY_TRANSLATE_TO_ENGLISH: &str = "dictation_translate_to_english";
 /// Also dictate while holding Ctrl+Win (GL-009). Default off; Windows only.
 pub(crate) const KEY_CTRL_WIN: &str = "dictation_ctrl_win";
 
@@ -252,6 +253,11 @@ pub(crate) fn read_remove_fillers(conn: &Connection) -> rusqlite::Result<bool> {
             }
         },
     })
+}
+
+/// An absent setting keeps ordinary dictation enabled for existing profiles.
+pub(crate) fn read_translate_to_english(conn: &Connection) -> rusqlite::Result<bool> {
+    Ok(repository::get_setting(conn, KEY_TRANSLATE_TO_ENGLISH)?.as_deref() == Some(BOOL_TRUE))
 }
 
 /// Read the Ctrl+Win switch. Absent → [`DEFAULT_CTRL_WIN`] (off); an unknown

@@ -71,13 +71,13 @@
 
 ### Выбранная серия: **Локальный перевод русской диктовки на английский**.
 
-**NEXT: T3 — Провести результат перевода через общую доставку диктовки** (pending).
+**NEXT: T4 — Добавить настройку и интерактивную справку RU/EN** (pending).
 
 [Решения](workstreams/dictation-translation/README.md) · [Состояние](workstreams/dictation-translation/state.json) · [Журнал](workstreams/dictation-translation/log.md)
 
-Последний завершённый шаг серии: **T2 — Подключить поставку компонента и локальный worker**.
+Последний завершённый шаг серии: **T3 — Провести результат перевода через общую доставку диктовки**.
 
-Проверка 2026-11-29T12:40:26.140Z: T2 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal. Закрылись отмена перед импортом, повтор после staging, отказ при неверных хэшах worker и модели, восстановление и сохранение соседнего файла. ([evidence](../docs/workstreams/dictation-translation/T2-windows.md)).
+Проверка 2026-11-29T17:19:23.351Z: 178 passed, 0 failed, 1 ignored. Отсутствующий ключ, выключенная опция, EN, auto, сервер и облако обходят перевод. Для локального RU с опцией очищенная строка передаётся один раз. ([evidence](../docs/workstreams/dictation-translation/log.md)).
 
 ## Доставка и наблюдения
 
