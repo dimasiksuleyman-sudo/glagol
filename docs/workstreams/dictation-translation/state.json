@@ -2,27 +2,62 @@
   "schema_version": 1,
   "id": "dictation-translation",
   "title": "Локальный перевод русской диктовки на английский",
-  "status": "paused",
-  "next": "T1",
-  "reason": "План подготовлен для передачи агенту. Реализация начнётся с T1 по поручению пользователя.",
+  "status": "active",
+  "next": "T2",
+  "reason": null,
   "claim": null,
   "links": [
     "docs/workstreams/dictation-translation/README.md",
     "docs/workstreams/dictation-translation/log.md",
     "docs/runbooks/dictation-smoke.md",
-    "docs/runbooks/windows-build.md"
+    "docs/runbooks/windows-build.md",
+    "docs/workstreams/dictation-translation/T1-windows.md",
+    "docs/workstreams/dictation-translation/T1-artifacts.json"
   ],
   "steps": [
     {
       "id": "T1",
       "title": "Подготовить воспроизводимый комплект модели и движка",
-      "status": "pending",
+      "status": "done",
       "depends_on": [],
       "required": [
         "runtime",
         "artifacts"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "runtime",
+          "status": "PASS",
+          "method": "command",
+          "command": "container.exe <offline> \"T1-smoke.py model-int8 --require-network-denied --report results/smoke.json\"",
+          "cwd": ".",
+          "at": "2026-11-29T12:22:34.917Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "Ryzen 7 7730U, 4 потока",
+            "runtime": "CPython 3.12.10, CTranslate2 4.9.1, SentencePiece 0.2.3"
+          },
+          "exit_code": 0,
+          "output": "WSAEACCES 10013, int8_float32, nonempty_utf8=true. Загрузка 352,6 мс, два вызова 171,1 и 134,7 мс.",
+          "evidence": "docs/workstreams/dictation-translation/T1-windows.md"
+        },
+        {
+          "id": "artifacts",
+          "status": "PASS",
+          "method": "command",
+          "command": "venv/Scripts/python.exe docs/workstreams/dictation-translation/T1-prepare.py <rebuild>, затем T1-smoke.py <rebuild/model-int8>",
+          "cwd": ".",
+          "at": "2026-11-29T12:22:34.917Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "Ryzen 7 7730U, 4 потока",
+            "runtime": "CPython 3.12.10, CTranslate2 4.9.1, SentencePiece 0.2.3"
+          },
+          "exit_code": 0,
+          "output": "С чистого каталога получены семь файлов (246029797 байт), размеры и SHA-256 совпали. Повторный запуск готового комплекта прошёл.",
+          "evidence": "docs/workstreams/dictation-translation/T1-windows.md"
+        }
+      ]
     },
     {
       "id": "T2",

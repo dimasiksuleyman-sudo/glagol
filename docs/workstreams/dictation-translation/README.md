@@ -7,21 +7,18 @@
 Готовое поручение для копирования. Работать по одному шагу. Актуальный NEXT и claim находятся в [state.json](state.json), фактические проверки — в [журнале](log.md).
 
 ```text
-Репозиторий dimasiksuleyman-sudo/glagol. Возьми T1 серии dictation-translation.
+Репозиторий dimasiksuleyman-sudo/glagol. Возьми NEXT серии dictation-translation.
 Прочитай AGENTS.md, CLAUDE.md, docs/STATUS.md и README.md, state.json, log.md этой серии.
 Сверь git status --short --branch, git log -5 --oneline, git diff и git diff --cached.
-Выполни git fetch origin main. Если план уже в origin/main, создай свою ветку
-от origin/main, например git switch -c codex/dictation-translation-t1 origin/main.
-Если план пока только на этом ПК, создай свою ветку от локальной ветки плана:
-git switch -c codex/dictation-translation-t1 codex/dictation-translation-plan
-На другой машине сначала получи коммит плана. Для Claude используй свою ветку claude/...
-При свободном claim активируй серию в docs/context/project.json (добавь её к списку),
-поставь серии active и reason=null, T1 — in_progress. Заполни claim (owner, at в UTC, branch).
-Запиши базовый SHA и зависимость от плана в журнал. Выполни только T1 ниже.
-Качество перевода оценит пользователь. Твоя первая поставка — воспроизводимый
-запуск локального движка и комплект файлов, необходимый для подключения к Глаголу.
+Выполни git fetch origin main. Если результат T1 уже в origin/main, создай свою ветку
+от origin/main, например git switch -c codex/dictation-translation-t2 origin/main.
+Если T1 пока только на этом ПК, используй git switch -c codex/dictation-translation-t2 codex/dictation-translation-t1.
+На другой машине сначала получи коммит T1. Для Claude используй свою ветку claude/...
+При свободном claim поставь текущему шагу in_progress и заполни claim (owner, at в UTC, branch).
+Запиши базовый SHA и зависимость от T1 в журнал. Для T2 начни с T1-windows.md и T1-artifacts.json.
+Качество перевода оценит пользователь. Твоя задача в T2 — установка компонента и нативный worker.
 Закрой шаг фактическими проверками по AGENTS.md, обнови NEXT, очисти claim,
-выполни pnpm context:refresh и pnpm runbook:check. Укажи, откуда продолжать T2.
+выполни pnpm context:refresh и pnpm runbook:check. Укажи точку продолжения.
 ```
 
 [Общий порядок передачи работы](../../agents/handoff-prompt.md) · [Карта кода](../../../PROJECT_STRUCTURE.md) · [Процедура проверки диктовки](../../runbooks/dictation-smoke.md) · [Сборка Windows](../../runbooks/windows-build.md).
@@ -42,6 +39,8 @@ git switch -c codex/dictation-translation-t1 codex/dictation-translation-plan
 ## Шаги реализации
 
 ### T1. Получить воспроизводимый переводчик для Windows x64
+
+[Проверенный комплект Windows, команды запуска и контракт для T2](T1-windows.md) · [Файлы и SHA-256](T1-artifacts.json).
 
 1. Начать с **Helsinki-NLP/opus-mt-tc-big-zle-en**, движок-кандидат **CTranslate2**, CPU INT8. Временное окружение конвертации держать отдельно от приложения. Проверить фактическую совместимость выбранных версий Marian, конвертера, токенизатора и Windows runtime. Python допустим на машине сборки. Для конечной установки предусмотреть самостоятельный нативный worker.
 2. Закрепить ревизию оригинальных весов, источник и версию конвертера, команду конвертации, файлы SentencePiece, словари, специальные токены и параметры декодирования. Отдельно описать токенизацию входа и обратное преобразование выхода для выбранного checkpoint. Проверить ограничения длины по токенам.
