@@ -65,3 +65,16 @@ Windows 11 x64 26300, Rust 1.98.1 MSVC, Node v24.19.0 и pnpm 12.4.1. Из ко�
 
 pnpm exec tsc --noEmit и pnpm build — код 0, I18N PASS: 556 keys, Vite built. Из корня pnpm exec vite preview на 127.0.0.1:14326, node <temp>/check-dictation-translation.cjs — код 0. Обе локали: PASS: Help → Show, import progress, cancel, reopen, disable, remove. Chromium использовал production frontend и подмену Tauri IPC, без системного диалога. pnpm runbook:test — код 0, 53 passed. Реальная установка и оценка перевода — NOT_RUN. NEXT T5, claim снят.
 Итоговые проверки из корня: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).
+
+## 2026-11-29T17:35:41.514Z — T5 взят в работу
+
+База T4 {"scope":"local","sha":"2ff8141"}. Сборка локального пилота с отдельно проверенным комплектом перевода.
+
+## 2026-11-29T17:42:59.576Z — T5 завершён
+
+Собран локальный кандидат {"scope":"local","sha":"c2de495037d1b2328fcdb60130ea6d3aa1cdb460"}. pnpm tauri build --config src-tauri/tauri.translation-pilot.conf.json — код 0, Finished 1 bundle. Windows 11 x64 26300, Ryzen 7 7730U, Rust 1.98.1 MSVC, Node 24.19.0, pnpm 12.4.1. 7-Zip 26.05 l -ba -slt и x — код 0, Type = Nsis и Everything is Ok. Установщик 10845385 байт, SHA-256 547b3c4de08d6c84bb37424bda25f478a07951be9e9ced055927ceb47018d0c6. Индекс NSIS свободен от файлов моделей и движков речи и перевода. Точная идентификация и пути — [инструкция T5](T5-pilot.md).
+
+Из корня: cargo fmt --manifest-path src-tauri/Cargo.toml --check и cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings — код 0. С закреплённым EXE cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet — код 0, 472 passed, 8 ignored. cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture — код 0, 1 passed на реальном комплекте. pnpm exec tsc --noEmit, node scripts/i18n-check.mjs и pnpm build внутри Tauri — коды 0, I18N PASS: 556 keys, Vite built. pnpm runbook:test — код 0, 53 passed.
+
+Manual: из NSIS извлечены EXE и pdfium.dll, запущено отдельное окно Glagol Translation Pilot, в его каталоге появился собственный glagol.db, журнал сообщает UI ready. В отдельный профиль скопированы только GigaAM v4 и сопутствующие файлы, четыре хэша сверены с каталогом. Пользователь остановил управление окном и взял проверку на себя. Реальные хоткеи, смена фокуса, системный диалог импорта, установка NSIS и качество фраз — NOT_RUN. Собранный пилот и инструкция готовы, claim снят, серия завершена.
+Итоговые проверки из корня: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).
