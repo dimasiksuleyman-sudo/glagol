@@ -10,13 +10,13 @@
 Репозиторий dimasiksuleyman-sudo/glagol. Возьми NEXT серии dictation-translation.
 Прочитай AGENTS.md, CLAUDE.md, docs/STATUS.md и README.md, state.json, log.md этой серии.
 Сверь git status --short --branch, git log -5 --oneline, git diff и git diff --cached.
-Выполни git fetch origin main. Если результат T1 уже в origin/main, создай свою ветку
-от origin/main, например git switch -c codex/dictation-translation-t2 origin/main.
-Если T1 пока только на этом ПК, используй git switch -c codex/dictation-translation-t2 codex/dictation-translation-t1.
-На другой машине сначала получи коммит T1. Для Claude используй свою ветку claude/...
+Выполни git fetch origin main. Если результат T2 уже в origin/main, создай свою ветку
+от origin/main, например git switch -c codex/dictation-translation-t3 origin/main.
+Если T2 пока только на этом ПК, используй git switch -c codex/dictation-translation-t3 codex/dictation-translation-t2.
+На другой машине сначала получи коммит T2. Для Claude используй свою ветку claude/...
 При свободном claim поставь текущему шагу in_progress и заполни claim (owner, at в UTC, branch).
-Запиши базовый SHA и зависимость от T1 в журнал. Для T2 начни с T1-windows.md и T1-artifacts.json.
-Качество перевода оценит пользователь. Твоя задача в T2 — установка компонента и нативный worker.
+Запиши базовый SHA и зависимость от T2 в журнал. Для T3 начни с T2-windows.md и src-tauri/src/translation/.
+Качество перевода оценит пользователь. Твоя задача в T3 — провести необязательный перевод через общую доставку диктовки.
 Закрой шаг фактическими проверками по AGENTS.md, обнови NEXT, очисти claim,
 выполни pnpm context:refresh и pnpm runbook:check. Укажи точку продолжения.
 ```
@@ -50,6 +50,8 @@
 **Выход T1:** в серии есть рецепт с реальной командой запуска на Windows, проверяемый манифест и notices. В `state.json` записать проверки `runtime` и `artifacts`. Исходные точки для сверки: [модель Helsinki-NLP](https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-zle-en), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [поддержка MarianMT](https://opennmt.net/CTranslate2/guides/transformers.html), [квантование CTranslate2](https://opennmt.net/CTranslate2/quantization.html).
 
 ### T2. Подключить компонент и жизненный цикл worker
+
+[Рецепт нативной сборки, локальный импорт и протокол](T2-windows.md).
 
 - Разместить переводчик в отдельном каталоге app-local. Переиспользовать правила загрузки и проверки из `src-tauri/src/stt/local/download.rs` и [контракта локальных компонентов](../../local-dictation-runtime.md). Состояния должны отличать отсутствие файлов, загрузку, готовность и необходимость восстановления. Скачивание по закреплённой версии или импорт из T1, проверка размера и хэша до активации, отмена, безопасный повтор после обрыва и удаление только файлов переводчика.
 - Предусмотреть простой закрытый интерфейс между Rust и worker: загрузить проверенный комплект, перевести одно сообщение, завершиться. Передавать текст через IPC с ограничением размера. Изолировать stderr, не включать содержание запроса или ответа в ошибки. Ограничить время ожидания, исключить параллельную работу с удаляемыми файлами, завершить worker при выходе родителя. Переиспользование прогретого процесса проверить двумя запросами.

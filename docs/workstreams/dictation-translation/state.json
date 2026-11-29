@@ -3,7 +3,7 @@
   "id": "dictation-translation",
   "title": "Локальный перевод русской диктовки на английский",
   "status": "active",
-  "next": "T2",
+  "next": "T3",
   "reason": null,
   "claim": null,
   "links": [
@@ -12,7 +12,8 @@
     "docs/runbooks/dictation-smoke.md",
     "docs/runbooks/windows-build.md",
     "docs/workstreams/dictation-translation/T1-windows.md",
-    "docs/workstreams/dictation-translation/T1-artifacts.json"
+    "docs/workstreams/dictation-translation/T1-artifacts.json",
+    "docs/workstreams/dictation-translation/T2-windows.md"
   ],
   "steps": [
     {
@@ -62,7 +63,7 @@
     {
       "id": "T2",
       "title": "Подключить поставку компонента и локальный worker",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "T1"
       ],
@@ -70,7 +71,40 @@
         "installation",
         "worker"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "installation",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture",
+          "cwd": ".",
+          "at": "2026-11-29T12:40:26.140Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "AMD Ryzen 7 7730U",
+            "toolchain": "Rust 1.98.1, MSVC 19.44.35228, CMake 4.2.0, Ninja 1.13.0"
+          },
+          "exit_code": 0,
+          "output": "T2 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal. Закрылись отмена перед импортом, повтор после staging, отказ при неверных хэшах worker и модели, восстановление и сохранение соседнего файла.",
+          "evidence": "docs/workstreams/dictation-translation/T2-windows.md"
+        },
+        {
+          "id": "worker",
+          "status": "PASS",
+          "method": "command",
+          "command": "container.exe <offline> t2-check.py и cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture",
+          "cwd": ".",
+          "at": "2026-11-29T12:40:26.140Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "AMD Ryzen 7 7730U",
+            "toolchain": "Rust 1.98.1, MSVC 19.44.35228, CMake 4.2.0, Ninja 1.13.0"
+          },
+          "exit_code": 0,
+          "output": "WSAEACCES 10013, три непустых UTF-8 ответа, включая 624 токена. parent_exit_verified=true. Rust: тёплое переиспользование PID и следующий успешный запрос после остановки worker.",
+          "evidence": "docs/workstreams/dictation-translation/T2-windows.md"
+        }
+      ]
     },
     {
       "id": "T3",

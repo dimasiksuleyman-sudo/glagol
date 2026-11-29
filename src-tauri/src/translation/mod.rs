@@ -1,0 +1,499 @@
+//! Optional offline Russian-to-English translation component.
+mod worker;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    fs::{self, File, Metadata, OpenOptions},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
+use tokio::sync::Mutex;
+
+use worker::Worker;
+
+const MANIFEST: &str =
+    include_str!("../../../docs/workstreams/dictation-translation/T1-artifacts.json");
+const EXECUTABLE: &str = "glagol-translation-worker.exe";
+const ACTIVE: &str = "opus-mt-ct2-4.9.1";
+const STAGING: &str = "opus-mt-ct2-4.9.1.incoming";
+const MAX_WORKER_BYTES: u64 = 64 * 1024 * 1024;
+const START_TIMEOUT: Duration = Duration::from_secs(15);
+const TRANSLATE_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// On-disk availability. A valid install does not imply that a worker is running.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    Missing,
+    Installing,
+    Ready,
+    Repair,
+    Unavailable,
+}
+
+/// Stable errors for callers. No paths, requests, or replies cross this boundary.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("The translation worker is unavailable in this build.")]
+    Unavailable,
+    #[error("The translation component files could not be accessed.")]
+    Files,
+    #[error("The translation component failed verification.")]
+    Integrity,
+    #[error("The translation component import was cancelled.")]
+    Cancelled,
+    #[error("The translation input is empty or too long.")]
+    Input,
+    #[error("The translation worker could not start or stopped unexpectedly.")]
+    Worker,
+    #[error("The translation worker timed out.")]
+    Timeout,
+    #[error("The translation worker could not return a complete translation.")]
+    Inference,
+}
+
+#[derive(Deserialize)]
+struct Manifest {
+    payload: BTreeMap<String, Artifact>,
+}
+
+#[derive(Deserialize)]
+struct Artifact {
+    bytes: u64,
+    sha256: String,
+}
+
+/// Owns one versioned component and serializes access to its model and process.
+pub struct Translation {
+    root: PathBuf,
+    worker_sha256: Option<&'static str>,
+    slot: Arc<Mutex<Option<Worker>>>,
+    importing: Arc<AtomicBool>,
+}
+
+impl Translation {
+    /// Resolves the component lazily. Normal application startup does no worker I/O.
+    pub fn new(root: PathBuf) -> Self {
+        Self {
+            root,
+            worker_sha256: option_env!("GLAGOL_TRANSLATION_WORKER_SHA256"),
+            slot: Arc::default(),
+            importing: Arc::default(),
+        }
+    }
+
+    fn pin(&self) -> Result<&'static str, Error> {
+        self.worker_sha256
+            .filter(|pin| cfg!(all(windows, target_arch = "x86_64")) && pin.len() == 64)
+            .ok_or(Error::Unavailable)
+    }
+
+    /// Checks the installed files without loading the model.
+    pub async fn status(&self) -> Status {
+        let Ok(pin) = self.pin() else {
+            return Status::Unavailable;
+        };
+        let guard = match self.slot.clone().try_lock_owned() {
+            Ok(guard) => guard,
+            Err(_) if self.importing.load(Ordering::Acquire) => return Status::Installing,
+            Err(_) => self.slot.clone().lock_owned().await,
+        };
+        let root = self.root.clone();
+        tokio::task::spawn_blocking(move || {
+            let _guard = guard;
+            match directory_exists(&root) {
+                Ok(false) => return Status::Missing,
+                Err(_) => return Status::Repair,
+                Ok(true) => {}
+            }
+            let active = root.join(ACTIVE);
+            match fs::symlink_metadata(&active) {
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Status::Missing,
+                Ok(_) if verify_bundle(&active, pin).is_ok() => Status::Ready,
+                _ => Status::Repair,
+            }
+        })
+        .await
+        .unwrap_or(Status::Repair)
+    }
+
+    /// Imports the T1 payload and a worker built with the pin approved at compile time.
+    /// Cancellation is checked during file copies and before activation.
+    pub async fn import(
+        &self,
+        payload: &Path,
+        executable: &Path,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<(), Error> {
+        let pin = self.pin()?;
+        let mut guard = self.slot.clone().lock_owned().await;
+        check_cancel(&cancel)?;
+        if let Some(worker) = guard.take() {
+            worker.shutdown().await;
+        }
+        let root = self.root.clone();
+        let payload = payload.to_path_buf();
+        let executable = executable.to_path_buf();
+        self.importing.store(true, Ordering::Release);
+        let importing = Importing(self.importing.clone());
+        tokio::task::spawn_blocking(move || {
+            let _guard = guard;
+            let _importing = importing;
+            install(&root, &payload, &executable, pin, &cancel)
+        })
+        .await
+        .map_err(|_| Error::Files)?
+    }
+
+    /// Stops the process and removes this component's active and interrupted imports.
+    pub async fn remove(&self) -> Result<(), Error> {
+        let mut guard = self.slot.clone().lock_owned().await;
+        if let Some(worker) = guard.take() {
+            worker.shutdown().await;
+        }
+        let root = self.root.clone();
+        tokio::task::spawn_blocking(move || {
+            let _guard = guard;
+            if !directory_exists(&root)? {
+                return Ok(());
+            }
+            remove_directory(&root.join(STAGING))?;
+            remove_directory(&root.join(ACTIVE))
+        })
+        .await
+        .map_err(|_| Error::Files)?
+    }
+
+    /// Returns a complete translation from the warm worker or an error.
+    pub async fn translate(&self, input: &str) -> Result<String, Error> {
+        if input.trim().is_empty() || input.len() > worker::MAX_REQUEST {
+            return Err(Error::Input);
+        }
+        let pin = self.pin()?;
+        let mut slot = self.slot.lock().await;
+        // Keep the worker outside the slot while I/O is pending, so cancelling the
+        // caller kills the process instead of leaving a stale response in the pipe.
+        let mut worker = match slot.take() {
+            Some(worker) => worker,
+            None => {
+                let root = self.root.join(ACTIVE);
+                let store = self.root.clone();
+                let checked = tokio::task::spawn_blocking(move || {
+                    if !directory_exists(&store)? {
+                        return Err(Error::Files);
+                    }
+                    verify_bundle(&store.join(ACTIVE), pin)
+                })
+                .await
+                .map_err(|_| Error::Files)??;
+                tokio::time::timeout(START_TIMEOUT, Worker::start(&root, checked))
+                    .await
+                    .map_err(|_| Error::Timeout)??
+            }
+        };
+        match tokio::time::timeout(TRANSLATE_TIMEOUT, worker.translate(input)).await {
+            Ok(Ok(text)) => {
+                *slot = Some(worker);
+                Ok(text)
+            }
+            Ok(Err(error)) => {
+                worker.shutdown().await;
+                Err(error)
+            }
+            Err(_) => {
+                worker.shutdown().await;
+                Err(Error::Timeout)
+            }
+        }
+    }
+}
+
+struct Importing(Arc<AtomicBool>);
+
+impl Drop for Importing {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+fn check_cancel(cancel: &AtomicBool) -> Result<(), Error> {
+    if cancel.load(Ordering::Acquire) {
+        return Err(Error::Cancelled);
+    }
+    Ok(())
+}
+
+fn manifest() -> Result<Manifest, Error> {
+    serde_json::from_str(MANIFEST).map_err(|_| Error::Integrity)
+}
+
+fn install(
+    root: &Path,
+    payload: &Path,
+    executable: &Path,
+    pin: &str,
+    cancel: &AtomicBool,
+) -> Result<(), Error> {
+    if !directory_exists(root)? {
+        fs::create_dir_all(root).map_err(|_| Error::Files)?;
+    }
+    let stage = root.join(STAGING);
+    let active = root.join(ACTIVE);
+    remove_directory(&stage)?;
+    // Refuse junctions before writing or removing anything in an active location.
+    let active_exists = directory_exists(&active)?;
+    fs::create_dir(&stage).map_err(|_| Error::Files)?;
+    let result = (|| {
+        for (name, artifact) in manifest()?.payload {
+            copy_verified(
+                &payload.join(&name),
+                &stage.join(name),
+                Some(artifact.bytes),
+                &artifact.sha256,
+                cancel,
+            )?;
+        }
+        copy_verified(executable, &stage.join(EXECUTABLE), None, pin, cancel)?;
+        check_cancel(cancel)?;
+        if active_exists {
+            if verify_bundle(&active, pin).is_ok() {
+                return Ok(());
+            }
+            check_cancel(cancel)?;
+            remove_directory(&active)?;
+        }
+        fs::rename(&stage, &active).map_err(|_| Error::Files)
+    })();
+    let cleanup = remove_directory(&stage);
+    result.and(cleanup)
+}
+
+fn directory_exists(path: &Path) -> Result<bool, Error> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_dir() && !is_link(&meta) => Ok(true),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        _ => Err(Error::Files),
+    }
+}
+
+fn is_link(meta: &Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // FILE_ATTRIBUTE_REPARSE_POINT includes junctions.
+        meta.file_attributes() & 0x400 != 0
+    }
+    #[cfg(not(windows))]
+    {
+        meta.file_type().is_symlink()
+    }
+}
+
+fn remove_directory(path: &Path) -> Result<(), Error> {
+    if directory_exists(path)? {
+        fs::remove_dir_all(path).map_err(|_| Error::Files)?;
+    }
+    Ok(())
+}
+
+fn open_artifact(path: &Path, expected_bytes: Option<u64>) -> Result<(File, u64), Error> {
+    let meta = fs::symlink_metadata(path).map_err(|_| Error::Files)?;
+    if !meta.is_file() || is_link(&meta) {
+        return Err(Error::Integrity);
+    }
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // Hold the verified executable against writes/deletion through process launch.
+        options.share_mode(1);
+    }
+    let file = options.open(path).map_err(|_| Error::Files)?;
+    let bytes = file.metadata().map_err(|_| Error::Files)?.len();
+    if bytes == 0 || expected_bytes.map_or(bytes > MAX_WORKER_BYTES, |size| size != bytes) {
+        return Err(Error::Integrity);
+    }
+    Ok((file, bytes))
+}
+
+fn copy_verified(
+    source: &Path,
+    destination: &Path,
+    bytes: Option<u64>,
+    expected: &str,
+    cancel: &AtomicBool,
+) -> Result<(), Error> {
+    let (mut input, bytes) = open_artifact(source, bytes)?;
+    let output = File::create_new(destination).map_err(|_| Error::Files)?;
+    let mut output = std::io::BufWriter::new(output);
+    let mut hash = Sha256::new();
+    let mut buffer = [0u8; 65536];
+    let mut remaining = bytes;
+    loop {
+        check_cancel(cancel)?;
+        let count = input.read(&mut buffer).map_err(|_| Error::Files)?;
+        if count == 0 {
+            break;
+        }
+        remaining = remaining
+            .checked_sub(count as u64)
+            .ok_or(Error::Integrity)?;
+        hash.update(&buffer[..count]);
+        output
+            .write_all(&buffer[..count])
+            .map_err(|_| Error::Files)?;
+    }
+    if remaining != 0 || !format!("{:x}", hash.finalize()).eq_ignore_ascii_case(expected) {
+        return Err(Error::Integrity);
+    }
+    output.flush().map_err(|_| Error::Files)?;
+    output.get_ref().sync_all().map_err(|_| Error::Files)
+}
+
+fn verify_bundle(path: &Path, pin: &str) -> Result<Vec<File>, Error> {
+    if !directory_exists(path)? {
+        return Err(Error::Files);
+    }
+    let bundle = manifest()?;
+    let mut files = Vec::with_capacity(bundle.payload.len() + 1);
+    for (name, artifact) in bundle.payload {
+        files.push(verify_file(
+            &path.join(name),
+            Some(artifact.bytes),
+            &artifact.sha256,
+        )?);
+    }
+    files.push(verify_file(&path.join(EXECUTABLE), None, pin)?);
+    Ok(files)
+}
+
+fn verify_file(path: &Path, bytes: Option<u64>, expected: &str) -> Result<File, Error> {
+    let (mut file, length) = open_artifact(path, bytes)?;
+    let mut hash = Sha256::new();
+    let count =
+        std::io::copy(&mut (&mut file).take(length + 1), &mut hash).map_err(|_| Error::Files)?;
+    if count != length || !format!("{:x}", hash.finalize()).eq_ignore_ascii_case(expected) {
+        return Err(Error::Integrity);
+    }
+    Ok(file)
+}
+
+#[cfg(all(test, windows, target_arch = "x86_64"))]
+mod tests {
+    use super::*;
+
+    struct Profile(PathBuf);
+
+    impl Drop for Profile {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "requires the T1 model, the native worker and a matching build pin"]
+    async fn native_translation_component() {
+        let payload = PathBuf::from(std::env::var_os("GLAGOL_T1_MODEL").unwrap());
+        let executable = PathBuf::from(std::env::var_os("GLAGOL_T2_WORKER").unwrap());
+        let profile =
+            Profile(std::env::temp_dir().join(format!("Glagol тест {}", uuid::Uuid::new_v4())));
+        fs::create_dir(&profile.0).unwrap();
+        let root = profile.0.join("dictation_translation");
+        let component = Translation::new(root.clone());
+        let cancel = Arc::new(AtomicBool::new(true));
+
+        assert_eq!(component.status().await, Status::Missing);
+        assert!(matches!(
+            component
+                .import(&payload, &executable, cancel.clone())
+                .await,
+            Err(Error::Cancelled)
+        ));
+        assert_eq!(component.status().await, Status::Missing);
+        cancel.store(false, Ordering::Release);
+
+        // Remnants from an interrupted import must never become active files.
+        fs::create_dir_all(root.join(STAGING)).unwrap();
+        fs::write(root.join(STAGING).join("model.bin"), "partial").unwrap();
+        fs::write(root.join("other-component"), "preserve").unwrap();
+        component
+            .import(&payload, &executable, cancel.clone())
+            .await
+            .unwrap();
+        assert_eq!(component.status().await, Status::Ready);
+
+        let sample = "Проверьте время и откройте новое окно.";
+        assert!(!component.translate(sample).await.unwrap().is_empty());
+        let pid = component.slot.lock().await.as_ref().unwrap().id().unwrap();
+        assert!(!component.translate(sample).await.unwrap().is_empty());
+        assert_eq!(
+            component.slot.lock().await.as_ref().unwrap().id(),
+            Some(pid)
+        );
+
+        component
+            .slot
+            .lock()
+            .await
+            .as_mut()
+            .unwrap()
+            .interrupt()
+            .await;
+        assert!(matches!(
+            component.translate(sample).await,
+            Err(Error::Worker)
+        ));
+        assert!(!component.translate(sample).await.unwrap().is_empty());
+        assert!(component.slot.lock().await.is_some());
+
+        // Remove stops the worker while its verification handles are still held.
+        component.remove().await.unwrap();
+        assert_eq!(component.status().await, Status::Missing);
+        assert!(!root.join(STAGING).exists());
+        assert_eq!(
+            fs::read_to_string(root.join("other-component")).unwrap(),
+            "preserve"
+        );
+
+        component
+            .import(&payload, &executable, cancel.clone())
+            .await
+            .unwrap();
+        let path = root.join(ACTIVE).join("source.spm");
+        let mut corrupt = fs::read(&path).unwrap();
+        corrupt[0] ^= 1;
+        fs::write(&path, corrupt).unwrap();
+        assert_eq!(component.status().await, Status::Repair);
+        assert!(matches!(
+            component.translate(sample).await,
+            Err(Error::Integrity)
+        ));
+        // An unpinned executable must fail before it can replace the repairable install.
+        let impostor = profile.0.join("impostor.exe");
+        fs::write(&impostor, "wrong executable").unwrap();
+        assert!(matches!(
+            component.import(&payload, &impostor, cancel.clone()).await,
+            Err(Error::Integrity)
+        ));
+        assert_eq!(component.status().await, Status::Repair);
+        assert!(!root.join(STAGING).exists());
+        component
+            .import(&payload, &executable, cancel)
+            .await
+            .unwrap();
+        assert_eq!(component.status().await, Status::Ready);
+        component.remove().await.unwrap();
+        assert_eq!(component.status().await, Status::Missing);
+        println!(
+            "T2 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal"
+        );
+    }
+}

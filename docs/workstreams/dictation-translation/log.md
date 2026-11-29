@@ -14,3 +14,24 @@ Codex подготовил серию от свежего origin/main на ве�
 
 Windows 11 x64 26300, Ryzen 7 7730U. Команды, версии, размеры и границы измерений — в [отчёте](T1-windows.md). Конвертер завершился с кодом 0. AppContainer без сетевых capabilities: контрольный TCP получил 10013, две выдачи непустого UTF-8, код 0. Отдельный T1-prepare.py с чистого каталога и T1-smoke.py — код 0, хэши совпали. Повреждённый CC-BY-4.0.txt — ожидаемый код 1, Artifact mismatch. pnpm runbook:test — код 0, 53 passed, 0 failed. Оценка перевода глазами принадлежит пользователю. Проверка на старом процессоре — NOT_RUN. NEXT T2, claim снят.
 Итоговый контекст из корня репозитория: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).
+
+## 2026-11-29T12:24:22.082Z — T2 взят в работу
+
+База T1 {"scope":"local","sha":"8e17a6e"}. T1 ещё в локальной ветке. Подключаю импорт комплекта и нативный процесс перевода.
+
+## 2026-11-29T12:30:24.967Z — T2: реализация и сборка
+
+Импорт проверяет комплект T1 и сверяет SHA-256 отдельного EXE с хэшем, заданным при сборке Глагола. Промежуточный каталог заменяет активный только после проверки. Нативный процесс использует CTranslate2/Ruy и SentencePiece. Запущены сборка MSVC/Ninja и проверки Rust. Первоначальная конфигурация CMake 4.2.0 вернула код 1 на минимальной версии cpu_features. Повтор с CMAKE_POLICY_VERSION_MINIMUM=3.5 дошёл до компиляции. Далее — проверить полный жизненный цикл на реальном комплекте.
+
+## 2026-11-29T12:35:02.545Z — T2: восстановление сборки
+
+Ninja/MSVC остановился на RC1212 в ресурсе protobuf: флаги C++ SentencePiece дошли до rc.exe. Для автономного поддерева SentencePiece у RC отдельная команда. Для генерации используется upstream protoc 36.2, архив проверен по GitHub SHA-256. Clippy прошёл с кодом 0. Тесты ранбука: 53 passed, 0 failed.
+
+## 2026-11-29T12:40:26.140Z — T2 завершён
+
+Windows 11 x64 26300, Ryzen 7 7730U. cmake --build <native-build> --target glagol-translation-worker -j 8 — код 0, Linking CXX executable. Первоначальная сборка остановилась на RC1212, второй технический отказ C1083 устранила явная зависимость от absl::status. Финальный EXE: 2690560 байт, SHA-256 8ca7126b80113935db908f2949f45e5f24ed50b448f1d4b2cb5a8c8109412340. dumpbin: три системные DLL, Dependent Load Flag 0800.
+
+container.exe <offline> t2-check.py — код 0, WSAEACCES 10013, два коротких вызова и вход на 624 токена, parent_exit_verified=true. Прогон не оценивает смысл формулировок. Первый запуск теста Rust начал работу до перелинковки EXE и во время повторного импорта получил ожидаемый отказ Integrity (код 101). Финальный прогон использовал отдельную копию EXE с закреплённым хэшем — код 0, 1 passed, T2 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal.
+
+Из корня: cargo fmt --manifest-path src-tauri/Cargo.toml --check — код 0; cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings — код 0, Finished dev profile; cargo test --locked --manifest-path src-tauri/Cargo.toml — код 0, 465 passed, 8 ignored. pnpm runbook:test — код 0, 53 passed. Пользовательские сценарии через хоткей относятся к T3/T4. NEXT T3, claim снят.
+Итоговые проверки из корня: pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check — код 0, runbook-check OK (31 series).

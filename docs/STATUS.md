@@ -71,13 +71,13 @@
 
 ### Выбранная серия: **Локальный перевод русской диктовки на английский**.
 
-**NEXT: T2 — Подключить поставку компонента и локальный worker** (pending).
+**NEXT: T3 — Провести результат перевода через общую доставку диктовки** (pending).
 
 [Решения](workstreams/dictation-translation/README.md) · [Состояние](workstreams/dictation-translation/state.json) · [Журнал](workstreams/dictation-translation/log.md)
 
-Последний завершённый шаг серии: **T1 — Подготовить воспроизводимый комплект модели и движка**.
+Последний завершённый шаг серии: **T2 — Подключить поставку компонента и локальный worker**.
 
-Проверка 2026-11-29T12:22:34.917Z: WSAEACCES 10013, int8_float32, nonempty_utf8=true. Загрузка 352,6 мс, два вызова 171,1 и 134,7 мс. ([evidence](../docs/workstreams/dictation-translation/T1-windows.md)).
+Проверка 2026-11-29T12:40:26.140Z: T2 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal. Закрылись отмена перед импортом, повтор после staging, отказ при неверных хэшах worker и модели, восстановление и сохранение соседнего файла. ([evidence](../docs/workstreams/dictation-translation/T2-windows.md)).
 
 ## Доставка и наблюдения
 

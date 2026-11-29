@@ -19,6 +19,15 @@ pub fn local_models_root(app: &AppHandle) -> Result<PathBuf, String> {
         .join("speech_models"))
 }
 
+/// Optional translation model and worker, independent of recognition assets.
+pub fn translation_root(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("dictation_translation"))
+}
+
 /// Root directory for synthesized audio files.
 ///
 /// Default: `%LOCALAPPDATA%\Glagol\audio_cache\` on Windows, the platform
