@@ -1,5 +1,41 @@
 [
   {
+    "en": "Could not save or read translation settings.",
+    "ru": "Не удалось сохранить или прочитать настройки перевода."
+  },
+  {
+    "en": "Another translation component operation is in progress.",
+    "ru": "Дождитесь завершения текущей операции с моделью перевода."
+  },
+  {
+    "en": "Import the translation model before enabling translation.",
+    "ru": "Импортируйте модель, чтобы включить перевод."
+  },
+  {
+    "en": "Translation requires local Russian dictation.",
+    "ru": "Для перевода нужна локальная диктовка на русском."
+  },
+  {
+    "en": "Select the translation package folder",
+    "ru": "Выберите папку с комплектом перевода"
+  },
+  {
+    "en": "The translation worker is unavailable in this build.",
+    "ru": "Движок перевода недоступен в этой сборке Глагола."
+  },
+  {
+    "en": "The translation component files could not be accessed.",
+    "ru": "Не удалось открыть файлы перевода. Выберите папку с полным комплектом."
+  },
+  {
+    "en": "The translation component failed verification.",
+    "ru": "Файлы не прошли проверку. Выберите комплект для этой сборки Глагола."
+  },
+  {
+    "en": "Translation failed. Check the model or turn off translation.",
+    "ru": "Сбой перевода. Проверьте модель или отключите перевод."
+  },
+  {
     "en": "Experimental Russian dictation on the processor.",
     "ru": "Экспериментальная русская диктовка на процессоре."
   },

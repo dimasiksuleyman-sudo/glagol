@@ -1,0 +1,19 @@
+{
+  "source_repo": "tencent/Hy-MT3-1.8B-GGUF",
+  "source_revision": "02969629feae5b30a9c084179517a5de188f8862",
+  "llama_cpp_revision": "e18d1b21505423004e48b85403e3c699407e97c1",
+  "payload": {
+    "Hy-MT3-1.8B-Q4_K_M.gguf": {
+      "bytes": 1348432160,
+      "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942"
+    },
+    "LICENSE.txt": {
+      "bytes": 9673,
+      "sha256": "974b62424d5627567283a4808181293e3ea53894cea7e75341d8e9f5f1b874cc"
+    },
+    "LICENSE-llama.cpp.txt": {
+      "bytes": 1099,
+      "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285"
+    }
+  }
+}

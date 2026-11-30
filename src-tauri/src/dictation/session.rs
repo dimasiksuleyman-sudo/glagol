@@ -36,12 +36,14 @@ use tokio::sync::oneshot;
 
 use crate::commands::dictation::{
     read_device_setting, read_history_enabled, read_insertion_mode, read_remove_fillers,
+    read_translate_to_english, supports_translation,
 };
+use crate::commands::speech::Mode;
 use crate::db::repository;
-use crate::dictation::insert::{ArboardClipboard, InsertionMode, PasteOrigin, SystemInserter};
+use crate::dictation::insert::{ArboardClipboard, PasteOrigin, SystemInserter};
 use crate::dictation::pipeline::{
     run_dictation, DictationDeps, DictationEmitter, DictationOpts, DictationOutcome,
-    DictationState, Disposition, StopSignal,
+    DictationState, DictationTranslator, Disposition, StopSignal,
 };
 use crate::dictation::DictationPhase;
 use crate::state::AppState;
@@ -295,7 +297,11 @@ async fn run_session(
 ) {
     let state = app.state::<AppState>();
 
-    let (provider, device, language, mode, remove_fillers) = match build_provider(&app, &state) {
+    let SessionSetup {
+        provider,
+        opts,
+        translate_to_english,
+    } = match build_provider(&app, &state) {
         Ok(setup) => setup,
         Err(message) => {
             // No key / bad config — surface it in the pill and stand down. The
@@ -312,9 +318,10 @@ async fn run_session(
     // Both shortcuts carry the originating window into the insertion path.
     let inserter = SystemInserter::new(&app, origin);
     let clipboard = ArboardClipboard;
-    // Pass the pinned device (D6); the recorder falls back to the system default
-    // and reports it if the device is gone.
-    let opts = DictationOpts::new(device, language, mode).with_remove_fillers(remove_fillers);
+    let translation = translate_to_english.then(|| app.state::<crate::translation::Translation>());
+    let translator = translation
+        .as_ref()
+        .map(|state| state.inner() as &dyn DictationTranslator);
     let recorder = SessionRecorder {
         recorder: &state.recorder,
         provider: &provider,
@@ -323,6 +330,7 @@ async fn run_session(
         DictationDeps {
             recorder: &recorder,
             provider: &provider,
+            translator,
             inserter: &inserter,
             clipboard: &clipboard,
             emitter: &app,
@@ -333,33 +341,43 @@ async fn run_session(
     )
     .await;
 
+    record_outcome(&state, &outcome);
+    finish_session(&app, &state, token);
+}
+
+fn record_outcome(state: &AppState, outcome: &DictationOutcome) {
     // Advisory writes — never block the user (best-effort, logged on failure).
     // Recognition-seconds accounting is always-on (D4/D13); the transcript is
     // written to history only when the opt-in toggle is on (D4).
-    match &outcome {
+    match outcome {
         DictationOutcome::Delivered {
             duration_ms,
             text,
             disposition,
             ..
         } => {
-            record_recognition_usage(&state, *duration_ms);
+            record_recognition_usage(state, *duration_ms);
             record_dictation_history(
-                &state,
+                state,
                 text,
                 dictation_status(*disposition),
                 *duration_ms as i64,
                 None,
             );
         }
-        DictationOutcome::Failed { message } => {
-            // An error still earns a history row so the user can see the failed
-            // attempt (D2). No recognition seconds — nothing was recognised.
+        DictationOutcome::Failed {
+            message,
+            recognized_duration_ms,
+        } => {
+            if let Some(duration_ms) = recognized_duration_ms {
+                record_recognition_usage(state, *duration_ms);
+            }
+            // Store the failure in opt-in history without any recognized text.
             record_dictation_history(
-                &state,
+                state,
                 "",
                 "error",
-                0,
+                i64::from(recognized_duration_ms.unwrap_or(0)),
                 Some(crate::i18n::error(message.clone())),
             );
         }
@@ -367,8 +385,6 @@ async fn run_session(
         // nothing to record and is never written.
         DictationOutcome::Discarded(_) => {}
     }
-
-    finish_session(&app, &state, token);
 }
 
 /// Record the conditions that can slow recognition (0.6.2 diagnostics): Windows
@@ -454,14 +470,11 @@ fn finish_session(app: &AppHandle, state: &AppState, token: u64) {
 /// auto-insertion mode (D12). Returns a user-facing Russian error when the
 /// configuration is unusable — most importantly when a remote endpoint has no
 /// API key (D13).
-/// Provider, pinned device, language, insertion mode and hesitation-sound removal.
-type SessionSetup = (
-    SttBackend,
-    Option<String>,
-    Option<String>,
-    InsertionMode,
-    bool,
-);
+struct SessionSetup {
+    provider: SttBackend,
+    opts: DictationOpts,
+    translate_to_english: bool,
+}
 
 struct SessionRecorder<'a> {
     recorder: &'a super::RecorderHandle,
@@ -485,28 +498,33 @@ impl super::pipeline::RecorderControl for SessionRecorder<'_> {
 }
 
 fn build_provider(app: &AppHandle, state: &AppState) -> Result<SessionSetup, String> {
-    let (provider, settings, mode, device, remove_fillers) = {
-        let conn = state
-            .db
-            .lock()
-            .map_err(|e| format!("Не удалось получить блокировку базы данных: {e}"))?;
-        let (provider, settings) = crate::commands::speech::build_backend(app, &conn)?;
-        let mode = read_insertion_mode(&conn)
-            .map_err(|e| format!("Не удалось прочитать режим вставки: {e}"))?;
-        let device = read_device_setting(&conn)
-            .map_err(|e| format!("Не удалось прочитать устройство ввода: {e}"))?;
-        let remove_fillers = read_remove_fillers(&conn)
-            .map_err(|e| format!("Не удалось прочитать настройки диктовки: {e}"))?;
-        (provider, settings, mode, device, remove_fillers)
-    };
-
-    Ok((
+    let conn = state
+        .db
+        .lock()
+        .map_err(|e| format!("Не удалось получить блокировку базы данных: {e}"))?;
+    let (provider, settings) = crate::commands::speech::build_backend(app, &conn)?;
+    let mode = read_insertion_mode(&conn)
+        .map_err(|e| format!("Не удалось прочитать режим вставки: {e}"))?;
+    let device = read_device_setting(&conn)
+        .map_err(|e| format!("Не удалось прочитать устройство ввода: {e}"))?;
+    let remove_fillers = read_remove_fillers(&conn)
+        .map_err(|e| format!("Не удалось прочитать настройки диктовки: {e}"))?;
+    let translate_to_english = translation_enabled(&conn, settings.mode, &settings.language)
+        .map_err(|e| format!("Не удалось прочитать настройки диктовки: {e}"))?;
+    Ok(SessionSetup {
         provider,
-        device,
-        resolve_language(&settings.language),
-        mode,
-        remove_fillers,
-    ))
+        opts: DictationOpts::new(device, resolve_language(&settings.language), mode)
+            .with_remove_fillers(remove_fillers),
+        translate_to_english,
+    })
+}
+
+fn translation_enabled(conn: &Connection, mode: Mode, language: &str) -> rusqlite::Result<bool> {
+    if supports_translation(mode, language) {
+        read_translate_to_english(conn)
+    } else {
+        Ok(false)
+    }
 }
 
 /// Advisory write of recognition seconds to `api_usage` for the current month
@@ -748,7 +766,14 @@ pub enum OverlayEvent {
 }
 
 /// Dictation states the overlay may name; anything else is dropped.
-const OVERLAY_STATES: &[&str] = &["starting", "recording", "processing", "done", "error"];
+const OVERLAY_STATES: &[&str] = &[
+    "starting",
+    "recording",
+    "processing",
+    "translating",
+    "done",
+    "error",
+];
 
 /// Sanitize page-supplied fields: unknown state names become empty and the
 /// delay is capped at ten minutes.
@@ -1243,6 +1268,60 @@ mod tests {
     fn dictation_rows(state: &AppState) -> Vec<repository::Dictation> {
         let conn = state.db.lock().unwrap();
         repository::list_dictations(&conn, None).unwrap()
+    }
+
+    #[test]
+    fn translation_requires_enabled_local_russian_dictation() {
+        let conn = test_connection();
+        let key = crate::commands::dictation::KEY_TRANSLATE_TO_ENGLISH;
+        assert!(!translation_enabled(&conn, Mode::Local, "ru").unwrap());
+        repository::set_setting(&conn, key, "false", 1).unwrap();
+        assert!(!translation_enabled(&conn, Mode::Local, "ru").unwrap());
+        repository::set_setting(&conn, key, "true", 2).unwrap();
+        assert!(translation_enabled(&conn, Mode::Local, "ru").unwrap());
+        for (mode, lang) in [
+            (Mode::Local, "en"),
+            (Mode::Local, "auto"),
+            (Mode::Server, "ru"),
+            (Mode::Cloud, "ru"),
+        ] {
+            assert!(!translation_enabled(&conn, mode, lang).unwrap());
+        }
+    }
+
+    #[test]
+    fn translation_history_uses_delivered_text_and_counts_recognized_failures() {
+        let state = fresh_state();
+        let delivered = DictationOutcome::Delivered {
+            truncated: false,
+            duration_ms: 1_500,
+            text: "English output".into(),
+            disposition: Disposition::Clipboard,
+        };
+        let failure = DictationOutcome::Failed {
+            message: "translation failure".into(),
+            recognized_duration_ms: Some(2_500),
+        };
+        record_outcome(&state, &delivered);
+        record_outcome(&state, &failure);
+        assert!(dictation_rows(&state).is_empty());
+
+        let usage = || repository::sum_recognition_seconds(&state.db.lock().unwrap()).unwrap();
+        assert_eq!(usage(), 3);
+        {
+            let conn = state.db.lock().unwrap();
+            repository::set_setting(&conn, "dictation_history_enabled", "true", 1).unwrap();
+        }
+        record_outcome(&state, &delivered);
+        record_outcome(&state, &failure);
+        let rows = dictation_rows(&state);
+        assert_eq!(rows.len(), 2);
+        let success = rows.iter().find(|row| row.status == "clipboard").unwrap();
+        assert_eq!(success.text, "English output");
+        let error = rows.iter().find(|row| row.status == "error").unwrap();
+        assert!(error.text.is_empty());
+        assert_eq!(error.duration_ms, 2_500);
+        assert_eq!(usage(), 6);
     }
 
     #[test]

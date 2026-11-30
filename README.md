@@ -1,44 +1,37 @@
-# Glagol
+# Glagol · Глагол
 
-Offline English and Russian dictation and text-to-speech for Windows 10/11 x64.
-Диктовка и озвучка на английском и русском для Windows 10/11 x64.
+**Offline dictation and text to speech for Windows 10/11 x64.**<br>
+**Офлайн-диктовка и озвучка для Windows 10/11 x64.**
 
-[English guide](USER_GUIDE.en.md) · [Руководство](USER_GUIDE.ru.md) · [MIT application](LICENSE) · [Security](SECURITY.md)
+[English](#english) · [Русский](#русский) · [English guide](USER_GUIDE.en.md) · [Руководство](USER_GUIDE.ru.md) · [MIT](LICENSE)
 
-**Download Glagol / Скачать Глагол**
-[Latest release and Windows x64 installer / Последний выпуск и установщик](https://github.com/dimasiksuleyman-sudo/glagol/releases/latest).
-From 0.6.0, later versions install from Settings → General → Updates. / С 0.6.0 следующие версии ставятся из «Настройки» → «Общие» → «Обновления».
-
-[Code signing policy](#code-signing-policy) · [Политика подписи кода](#политика-подписи-кода)
+> [!TIP]
+> **[Download Glagol for Windows / Скачать Глагол для Windows](https://github.com/dimasiksuleyman-sudo/glagol/releases/latest)**
+>
+> From 0.6.0, update from **Settings → General → Updates**.<br>
+> Начиная с 0.6.0 обновляйтесь через **Настройки → Общие → Обновления**.
 
 ## English
 
+[🎙️ Dictation](#dictation) · [🔊 Text to speech](#text-to-speech) · [📚 Library](#library-and-help) · [📦 Installation](#install-only-the-components-you-need) · [🔒 Licenses and data](#licenses-and-data)
+
 ### See Glagol
 
-**Turn text into a recording.** English interface and English speech, with a
-demonstration text ready to synthesize.
+![Glagol on Windows with the English text-to-speech interface](docs/screenshots/0.8.0/synthesize-en.png)
 
-![Glagol 0.5.0: English text-to-speech with voice selection](docs/screenshots/0.5.0/synthesize-en.png)
-
-**Dictate offline in English.** Select Moonshine Small Streaming; downloaded
-models stay on your computer.
-
-![Glagol 0.5.0: local English dictation with Moonshine Small Streaming](docs/screenshots/0.5.0/dictation-en.png)
-
-**Keep recordings in your library.** Resume playback, adjust the speed and export
-audio as WAV.
-
-![Glagol 0.5.0: English library with a demonstration recording and audio player](docs/screenshots/0.5.0/library-en.png)
-
-[View all 0.5.0 screenshots — synthesis, dictation and library, including Russian](docs/screenshots/0.5.0/README.md).
+[Windows screenshot gallery](docs/screenshots/0.8.0/README.md)
 
 ### Languages and speech
 
-Choose **English / Русский** on first launch, including the first upgrade to 0.5.0.
+Choose **English / Русский** on first launch.
 Interface, dictation and synthesis languages are independent. Change the interface
 in the app shell or Settings without restarting; change speech languages on their
 own pages. Each language remembers its model and voice. New installs start with
 local dictation. Upgrades retain modes, server addresses, credentials and voices.
+
+<a name="dictation"></a>
+
+#### 🎙️ Dictation
 
 - Hold `Ctrl+Shift+Space`, wait for the recording signal, speak, release, then receive
   the final text once. Auto-paste or clipboard only; optional history is off by default.
@@ -57,19 +50,30 @@ local dictation. Upgrades retain modes, server addresses, credentials and voices
   Choosing local recognition activates the selected model if its files are ready.
   Otherwise the settings show an action next to the mode selector.
 - **GigaAM v4 ONNX.** Choose `GigaAM v4 · CTC ONNX (INT8)` for Russian offline dictation with punctuation on the CPU. The model and runtime download when selected. **Help → Switch dictation models** shows where to select v4 or switch back to v3 CTC.
-- Optional offline Qwen3-TTS synthesis (Apache 2.0, commercial use allowed): a lively
-  voice with natural intonation for Russian and English, best with a graphics card;
-  Glagol adapts to the card's memory and falls back to the processor.
+- **Russian dictation → English text.** Download and extract the `Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip`. Import its folder under **Settings → Dictation → Translate dictation into English**. Glagol uses the optional Tencent Hy-MT3 1.8B model on the computer and delivers English using the usual shortcuts. The package requires about 1.35 GB and an AVX2 processor. [Download the Hy-MT3 package](https://github.com/dimasiksuleyman-sudo/glagol/releases/download/v0.9.0/Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip)
 - In **Organization server**, load and filter the model list or enter a model name.
   Glagol saves the profile only after the server accepts a short built-in audio test.
 - Dictation settings show the last catalog check and its date for saved server and
   cloud models. Glagol also checks the active remote model at startup at most once
   a week. This check sends no audio.
+
+<a name="text-to-speech"></a>
+
+#### 🔊 Text to speech
+
+- Optional offline Qwen3-TTS synthesis (Apache 2.0, commercial use allowed): a lively
+  voice with natural intonation for Russian and English, best with a graphics card;
+  Glagol adapts to the card's memory and falls back to the processor.
 - Optional offline Silero synthesis: v3_en with EN 0–3 (default EN 0), and v5.5 RU
   with Aidar, Baya, Kseniya, Xenia and Eugene. Voice preview, progress and cancellation.
 - Numbers, amounts, dates and abbreviations are read as words in the right Russian
   case; your pronunciation dictionary («written as → read as», stress with «+») comes
   first; optional AI help for tricky numbers through any OpenAI-compatible service.
+
+<a name="library-and-help"></a>
+
+#### 📚 Library and help
+
 - Paste text or import TXT/MD/DOCX/PDF. PDF import keeps readable pages and
   warns about pages it skipped. Long documents use a sequential WAV pipeline.
   Library, rename, localized player, 0.5–2× playback, WAV export and backups.
@@ -88,7 +92,7 @@ or accepts a model license.
 | Optional component | First download | With its shared runtime already installed |
 |---|---:|---:|
 | English dictation | 158.8 MB | 142.3 MB model |
-| Russian dictation | 292.2–293.8 MB | 272.2–273.7 MB model |
+| Russian dictation (GigaAM v3) | 292.2–293.8 MB | 272.2–273.7 MB model |
 | English Silero TTS | 306.5 MB | **57.2 MB model** |
 | Russian Silero TTS | 394.8 MB | 145.4 MB model |
 
@@ -100,8 +104,7 @@ Silero server cannot be reached. Removing one model retains the shared runtime.
 
 Silero retains a full-verification receipt for 30 days; changed key files, an expired
 receipt or worker failure trigger a full check. Workers stay warm and unload after
-15 idle minutes. Installed local speech works offline. Speech languages are selected
-explicitly: mixed-language detection and translation are not provided locally.
+15 idle minutes. Installed speech components work offline. Select the recognition language explicitly.
 A new installation starts with text to speech off; turn it on in Settings → Text to
 speech when needed. If you only dictate, keep it off: Silero is then neither offered,
 verified at startup nor preloaded, and the Synthesize page is hidden.
@@ -121,7 +124,7 @@ each model/service's terms. Moonshine English streaming and GigaAM models are MI
 components**, by Silero Team. Separate downloads do not waive those terms.
 [Silero license](docs/third-party/Silero-LICENSE.txt) · [Moonshine notices](docs/third-party/Moonshine-LICENSE.txt).
 Glagol is independent of its model and service providers. Cloud services have their
-own terms and charges; no commercial TTS provider is integrated in this version.
+own terms and charges. The optional Qwen3-TTS and Hy-MT3 models use Apache 2.0.
 
 Data stays in `%LOCALAPPDATA%\app.glagol.desktop\`: `glagol.db`, `audio_cache`,
 `speech_models`, `tts_models`. Library backups exclude models, runtime, OS credentials
@@ -155,6 +158,8 @@ requests under their own terms and privacy policies.
 
 ### Development and validation
 
+The source version is **0.9.0**. [Release notes](docs/releases/v0.9.0.md)
+
 Tauri 2, Rust, React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`,
 `pnpm tauri build`. [Architecture](PROJECT_STRUCTURE.md), [contributing](CONTRIBUTING.md),
 [Windows checks](docs/runbooks/windows-build.md), [TTS runtime](docs/local-tts-runtime.md),
@@ -162,34 +167,30 @@ Tauri 2, Rust, React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`,
 Working with AI agents or forking: [AGENTS.md](AGENTS.md) is the workflow and
 [docs/agents/handoff-prompt.md](docs/agents/handoff-prompt.md) a ready prompt to hand
 a task to any agent without it reading the whole codebase.
-Current implementation evidence and unperformed manual checks are recorded in the
-[0.5.0 workstream](docs/workstreams/english-first/log.md). Synthetic audio tests are
-not a listening-quality result. Direct Silero-origin delivery was unavailable from
-the development machine; importing pinned files was exercised separately.
+The [release workstream](docs/workstreams/release-0.9.0/README.md) records the
+Windows build and delivery checks.
 
 ## Русский
 
+[🎙️ Диктовка](#диктовка) · [🔊 Озвучка](#озвучка) · [📚 Библиотека](#библиотека-и-справка) · [📦 Установка](#только-нужные-компоненты) · [🔒 Лицензии и данные](#лицензии-и-данные)
+
 ### Как выглядит Глагол
 
-**Превратите текст в запись.** Русский интерфейс и русская озвучка:
-демонстрационная запись сохранена в библиотеку и доступна для экспорта.
+![Глагол на Windows с настройками русской диктовки](docs/screenshots/0.8.0/dictation-ru.png)
 
-![Глагол 0.5.0: русская озвучка текста с выбором голоса](docs/screenshots/0.5.0/synthesize-ru.png)
-
-**Диктуйте на английском без интернета.** Выберите Moonshine Small Streaming;
-скачанные модели остаются на компьютере. **Храните записи в библиотеке:**
-продолжайте прослушивание, меняйте скорость и экспортируйте WAV.
-Английские экраны диктовки и библиотеки показаны выше.
-
-[Все скриншоты 0.5.0 — озвучка, диктовка и библиотека, включая русский интерфейс](docs/screenshots/0.5.0/README.md).
+[Галерея скриншотов Windows](docs/screenshots/0.8.0/README.md)
 
 ### Языки и речь
 
-При первом запуске, включая первое обновление до 0.5.0, выберите **English / Русский**.
+При первом запуске выберите **English / Русский**.
 Языки интерфейса, диктовки и озвучки независимы. Интерфейс переключается в оболочке
 или настройках без перезапуска; речь — на своей странице. Для каждого языка
 сохраняются модель и голос. Новая установка начинает с локальной диктовки;
 обновление сохраняет режимы, адреса серверов, ключи и голоса.
+
+<a name="диктовка"></a>
+
+#### 🎙️ Диктовка
 
 - Удерживайте `Ctrl+Shift+Space`, дождитесь сигнала записи, говорите и отпустите:
   готовый текст вставится один раз. Доступен режим буфера; история изначально выключена.
@@ -208,19 +209,30 @@ the development machine; importing pinned files was exercised separately.
   При выборе локального распознавания готовая модель сразу становится активной.
   Если нужны файлы модели, действие появится рядом с выбором режима.
 - **GigaAM v4 ONNX.** Выберите `GigaAM v4 · CTC ONNX (INT8)` для русской офлайн-диктовки с пунктуацией на CPU. Веса и движок скачиваются по выбору. **Справка → Переключить модель диктовки** показывает, где выбрать v4 или вернуться к v3 CTC.
-- Необязательная офлайн-озвучка Qwen3-TTS (Apache 2.0, коммерческое использование
-  разрешено): живой голос с естественной интонацией для русского и английского, лучше
-  с видеокартой; Глагол подстраивается под её память и переходит на процессор.
+- **Русская диктовка → английский текст.** Скачайте и распакуйте комплект Tencent Hy-MT3 1.8B. Импортируйте папку через **Настройки → Диктовка → Переводить диктовку на английский**. Для комплекта нужно около 1,35 ГБ и процессор с AVX2. Глагол переводит на компьютере и вставляет английский текст по привычному хоткею. [Скачать комплект Hy-MT3](https://github.com/dimasiksuleyman-sudo/glagol/releases/download/v0.9.0/Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip)
 - В режиме **«Сервер организации»** загрузите и отфильтруйте список моделей или
   введите имя. Глагол сохранит профиль после успешной проверки на встроенном аудио.
 - В настройках диктовки видны результат и дата проверки сохранённой серверной или
   облачной модели. При запуске Глагол проверяет активную удалённую модель не чаще
   раза в неделю. Эта проверка не отправляет аудио.
+
+<a name="озвучка"></a>
+
+#### 🔊 Озвучка
+
+- Необязательная офлайн-озвучка Qwen3-TTS (Apache 2.0, коммерческое использование
+  разрешено): живой голос с естественной интонацией для русского и английского, лучше
+  с видеокартой; Глагол подстраивается под её память и переходит на процессор.
 - Необязательная офлайн-озвучка Silero: v3_en с EN 0–3 (по умолчанию EN 0) и
   v5.5 RU с Айдаром, Баей, Ксенией, Xenia и Евгением. Есть образец голоса, прогресс и отмена.
 - Числа, суммы, даты и сокращения читаются словами в нужном падеже; раньше правил
   работает ваш словарь произношения («как написано → как читать», ударение «+»);
   по желанию — помощь ИИ со сложными числами через любой OpenAI-совместимый сервис.
+
+<a name="библиотека-и-справка"></a>
+
+#### 📚 Библиотека и справка
+
 - Текст или TXT/MD/DOCX/PDF. При импорте PDF Глагол сохраняет читаемые страницы
   и предупреждает о пропусках. Длинные документы озвучиваются последовательно в WAV.
   Библиотека, переименование, локализованный плеер, скорость 0.5–2×, экспорт и бэкапы.
@@ -238,7 +250,7 @@ Python/PyTorch и словарей произношения. Начальную 
 | Необязательный компонент | Первая загрузка | Общий runtime уже установлен |
 |---|---:|---:|
 | Английская диктовка | 158,8 МБ | 142,3 МБ модель |
-| Русская диктовка | 292,2–293,8 МБ | 272,2–273,7 МБ модель |
+| Русская диктовка (GigaAM v3) | 292,2–293,8 МБ | 272,2–273,7 МБ модель |
 | Английская Silero | 306,5 МБ | **57,2 МБ модель** |
 | Русская Silero | 394,8 МБ | 145,4 МБ модель |
 
@@ -250,8 +262,7 @@ Python/PyTorch и словарей произношения. Начальную 
 
 Отметка полной проверки Silero действует 30 дней; истечение срока, изменение
 ключевых файлов или ошибка worker вызывают полный контроль. Прогретый worker
-выгружается через 15 минут простоя. Установленная локальная речь работает без сети.
-Язык выбирается явно; локального автоопределения смешанной речи и перевода нет.
+выгружается через 15 минут простоя. Установленные речевые компоненты работают без сети. Язык распознавания выбирается явно.
 Новая установка начинает с выключенной озвучкой; при необходимости включите её в
 «Настройки» → «Озвучка». Если нужна только диктовка, оставьте её выключенной: Silero
 не предлагается, не проверяется при запуске и не загружается заранее, экран
@@ -272,8 +283,8 @@ OpenAI-совместимый сервис: введите адрес и клю�
 некоммерческого использования под CC BY-NC-SA 4.0**, Silero Team. Раздельная
 загрузка не отменяет условий. [Лицензия](docs/third-party/Silero-LICENSE.txt),
 [уведомления Moonshine](docs/third-party/Moonshine-LICENSE.txt). Глагол независим
-от поставщиков. У облачных сервисов свои условия и тарифы; коммерческого TTS
-в этой версии нет.
+от поставщиков. У облачных сервисов свои условия и тарифы. Необязательные модели
+Qwen3-TTS и Hy-MT3 распространяются по Apache 2.0.
 
 Данные: `%LOCALAPPDATA%\app.glagol.desktop\`: `glagol.db`, `audio_cache`,
 `speech_models`, `tts_models`. Бэкап библиотеки не переносит модели, runtime,
@@ -309,7 +320,7 @@ OS-ключи и согласие Silero. При смене интерфейса
 
 ### Разработка и проверка
 
-Версия исходников — **0.8.0**. Изменения описаны в [заметках о выпуске](docs/releases/v0.8.0.md).
+Версия исходников — **0.9.0**. Изменения описаны в [заметках о выпуске](docs/releases/v0.9.0.md).
 Стек: Tauri 2, Rust,
 React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`, `pnpm tauri build`.
 [Архитектура](PROJECT_STRUCTURE.md), [вклад](CONTRIBUTING.md),
@@ -318,9 +329,7 @@ React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`, `pnpm tauri buil
 Работа с ИИ-агентами и форки: процесс — [AGENTS.md](AGENTS.md), готовый промпт для
 поручения задачи любому агенту без чтения всего кода —
 [docs/agents/handoff-prompt.md](docs/agents/handoff-prompt.md).
-Результаты 0.5.0 и недоступные ручные проверки — в [журнале](docs/workstreams/english-first/log.md).
-Синтетические WAV не подтверждают качество на слух. Прямой сервер Silero с
-машины разработки был недоступен; импорт закреплённых файлов проверен отдельно.
+Проверки сборки Windows и доставки ведутся в [серии релиза](docs/workstreams/release-0.9.0/README.md).
 
 Available for contract work / Доступен для контрактной работы — Rust/Tauri,
 voice/TTS/LLM applications: `kiss2tri@hotmail.com`.

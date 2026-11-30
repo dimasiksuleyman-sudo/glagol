@@ -1,0 +1,19 @@
+{
+  "productName": "Glagol Translation Pilot",
+  "mainBinaryName": "glagol-translation-pilot",
+  "identifier": "app.glagol.translation-pilot",
+  "app": {
+    "windows": [
+      {
+        "title": "Glagol Translation Pilot",
+        "width": 800,
+        "height": 600
+      }
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": []
+    }
+  }
+}

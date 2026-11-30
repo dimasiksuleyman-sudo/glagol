@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.24)
+project(glagol_hy_mt3_worker LANGUAGES C CXX)
+
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "")
+set(LLAMA_BUILD_COMMON OFF CACHE BOOL "")
+set(LLAMA_BUILD_TESTS OFF CACHE BOOL "")
+set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "")
+set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "")
+set(LLAMA_BUILD_SERVER OFF CACHE BOOL "")
+set(LLAMA_BUILD_APP OFF CACHE BOOL "")
+set(LLAMA_OPENSSL OFF CACHE BOOL "")
+set(GGML_NATIVE OFF CACHE BOOL "")
+set(GGML_OPENMP OFF CACHE BOOL "")
+
+add_subdirectory("${LLAMA_SOURCE}" llama-build EXCLUDE_FROM_ALL)
+add_executable(glagol-hy-mt3-worker main.cpp)
+target_compile_features(glagol-hy-mt3-worker PRIVATE cxx_std_20)
+target_compile_options(glagol-hy-mt3-worker PRIVATE /utf-8)
+# All linked libraries are static or Windows system DLLs.
+target_link_options(glagol-hy-mt3-worker PRIVATE /DEPENDENTLOADFLAG:0x800)
+target_link_libraries(glagol-hy-mt3-worker PRIVATE llama)

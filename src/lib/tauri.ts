@@ -313,6 +313,25 @@ export const localModelsStatus = () => invoke<LocalModelsStatus>("local_models_s
 export const downloadLocalModel = (id: string) => invoke<void>("download_local_model", { id });
 export const cancelModelDownload = () => invoke<void>("cancel_model_download");
 export const removeLocalModel = (id: string) => invoke<void>("remove_local_model", { id });
+
+export interface TranslationSettings {
+  enabled: boolean;
+  eligible: boolean;
+  status: "missing" | "installing" | "ready" | "repair" | "unavailable";
+  model_bytes: number;
+}
+
+export interface TranslationProgress { copied: number; total: number }
+
+export const getTranslationSettings = () => invoke<TranslationSettings>("get_translation_settings");
+export const setTranslationEnabled = (enabled: boolean) => invoke<void>("set_translation_enabled", { enabled });
+export const cancelTranslationImport = () => invoke<void>("cancel_translation_import");
+export const removeTranslation = () => invoke<void>("remove_translation");
+export function importTranslation(onProgress: (progress: TranslationProgress) => void) {
+  const channel = new Channel<TranslationProgress>();
+  channel.onmessage = onProgress;
+  return invoke<void>("import_translation", { onProgress: channel });
+}
 /** Mirrors `EngineOptions`/`EngineState` in `src-tauri/src/stt/local/mod.rs`. */
 export type LocalDevice = "cpu" | "gpu";
 export interface LocalEngineOptions { device: LocalDevice; threads: number }
@@ -444,6 +463,7 @@ export type DictationState =
   | { kind: "starting" }
   | { kind: "recording" }
   | { kind: "processing" }
+  | { kind: "translating" }
   | { kind: "done"; disposition: DictationDisposition; truncated: boolean }
   | { kind: "error"; message: string };
 

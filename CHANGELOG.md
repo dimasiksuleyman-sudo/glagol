@@ -11,6 +11,14 @@ the per-session master logs under [`docs/day-logs/`](docs/day-logs/).
 
 ## [Unreleased]
 
+## [v0.9.0]
+
+[Release notes / Заметки о выпуске](docs/releases/v0.9.0.md).
+
+### Added
+
+- Optional offline Russian-to-English dictation translation with Tencent Hy-MT3 1.8B in compatible Windows x64 builds. / Локальный перевод русской диктовки на английский с Tencent Hy-MT3 1.8B в совместимых сборках Windows x64.
+
 ## [v0.8.0] — 2026-11-28
 
 [Release notes / Заметки о выпуске](docs/releases/v0.8.0.md).

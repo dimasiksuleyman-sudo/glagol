@@ -7,7 +7,8 @@
     "code-signing",
     "promotion",
     "fixes-0.7.1",
-    "gigaam-v4"
+    "gigaam-v4",
+    "release-0.9.0"
   ],
   "links": [
     "AGENTS.md",

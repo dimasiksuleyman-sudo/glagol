@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DictationTranslation } from "./DictationTranslation";
 import {
   checkSavedSpeechModel, getSpeechSettings, listServerSpeechModels, saveSpeechSettings, testSpeechSettings, deleteSpeechKey, inspectLanConnectionCode,
   localModelsStatus, downloadLocalModel, cancelModelDownload, removeLocalModel,
@@ -513,6 +514,7 @@ export function DictationSection() {
             <Button variant="outline" disabled={locked || !keyStored} onClick={() => void clearKey()}>{t("Delete key")}</Button>
           </div>
         </>}
+        <DictationTranslation activeMode={active} language={preferences?.stt_language} disabled={locked} />
         {message && <p role="status" className="text-sm">{message}</p>}
       </>}
     </CardContent>

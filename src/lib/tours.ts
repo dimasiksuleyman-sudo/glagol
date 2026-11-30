@@ -5,7 +5,7 @@ import type { MessageKey } from "@/i18n";
  * data-tour="<target>" (pattern from blood-p-tracker). Texts are typed i18n keys.
  */
 export type TourId =
-  | "dictate" | "microphone" | "insert_mode" | "history" | "speed" | "gigaam_onnx"
+  | "dictate" | "microphone" | "insert_mode" | "history" | "speed" | "gigaam_onnx" | "dictation_translation"
   | "fillers" | "ctrl_win" | "lan_server" | "lan_connect" | "server_model" | "saved_model_check"
   | "synthesize" | "voice" | "tts_engine" | "reading_style" | "strip_brackets" | "pronunciation" | "speech_preview" | "ai_normalization"
   | "library" | "tts_off" | "backup" | "updates" | "diagnostics";
@@ -29,6 +29,7 @@ export const TOURS: Tour[] = [
   { id: "dictate", route: "/dictation", target: "hotkey", title: "helpDictateTitle", steps: "helpDictateSteps", hint: "helpDictateHint", tip: "helpDictateTip" },
   { id: "speed", route: "/settings/dictation", target: "speed", fallback: "speech-mode", title: "helpSpeedTitle", steps: "helpSpeedSteps", hint: "helpSpeedHint", tip: "helpSpeedTip" },
   { id: "gigaam_onnx", route: "/settings/dictation", target: "models", fallback: "speech-mode", title: "helpOnnxTitle", steps: "helpOnnxSteps", hint: "helpOnnxHint", tip: "helpOnnxTip" },
+  { id: "dictation_translation", route: "/settings/dictation", target: "dictation-translation", fallback: "speech-mode", title: "helpTranslationTitle", steps: "helpTranslationSteps", hint: "helpTranslationHint", tip: "helpTranslationTip" },
   { id: "microphone", route: "/dictation", target: "microphone", title: "helpMicrophoneTitle", steps: "helpMicrophoneSteps", hint: "helpMicrophoneHint", tip: "helpMicrophoneTip" },
   { id: "insert_mode", route: "/dictation", target: "insert-mode", title: "helpInsertModeTitle", steps: "helpInsertModeSteps", hint: "helpInsertModeHint", tip: "helpInsertModeTip" },
   { id: "history", route: "/dictation", target: "history", title: "helpHistoryTitle", steps: "helpHistorySteps", hint: "helpHistoryHint", tip: "helpHistoryTip" },

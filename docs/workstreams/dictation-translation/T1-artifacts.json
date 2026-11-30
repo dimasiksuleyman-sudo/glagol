@@ -1,0 +1,98 @@
+{
+  "source_repo": "Helsinki-NLP/opus-mt-tc-big-zle-en",
+  "source_revision": "09a40f722d6d8b76aaad6fe51a06c914622a13d1",
+  "source": {
+    "config.json": {
+      "bytes": 1076,
+      "sha256": "c3a0d99762cd5009ab0d9e793fab27b02a8362bb366191a58af677ea712c1263"
+    },
+    "generation_config.json": {
+      "bytes": 301,
+      "sha256": "aeafe756fb795970bccbb7c16391b79f42a4f9c1d5f32bc6e36b45f17cfa5a35"
+    },
+    "model.safetensors": {
+      "bytes": 477829130,
+      "sha256": "78608083ed48db06dd4b0afdb58b1ac7e2a3648b295fac58449c131c7bf0cc2c"
+    },
+    "source.spm": {
+      "bytes": 1016851,
+      "sha256": "a982dbb9362861151e36b0db1595b324cd1ce09acf46ce1f4d6d624e11c5807f"
+    },
+    "special_tokens_map.json": {
+      "bytes": 65,
+      "sha256": "09059cedc26bc46bc09a52f05b92d4922e11917e87f3b92059bb1a63a59ab2c4"
+    },
+    "target.spm": {
+      "bytes": 802387,
+      "sha256": "e69faed7f1e60eec38c64cceba35cc4fb05ec6478082f4c8a14b141fd6596e9e"
+    },
+    "tokenizer_config.json": {
+      "bytes": 339,
+      "sha256": "1c99d6f6250779f482836b8380d5fdcaa3ab8c7b6f332a6fcec1d8040eeb6c00"
+    },
+    "vocab.json": {
+      "bytes": 2492486,
+      "sha256": "92148daf001ba378588442dfcdc7c4529210f2f28635ebc092faecf508190680"
+    }
+  },
+  "payload": {
+    "CC-BY-4.0.txt": {
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "config.json": {
+      "bytes": 233,
+      "sha256": "72901fbd8abd89fb5cf4a388f26fc681f5c4c58a1e1a88b30b879f107270e7ee"
+    },
+    "model.bin": {
+      "bytes": 242053603,
+      "sha256": "860d99f70a826652be43f1f79bcb6dd81e936f8cd5b27c67767b326daa1e21a7"
+    },
+    "NOTICE.txt": {
+      "bytes": 583,
+      "sha256": "982a6cebd5a39648f000c752d5b22e8bbac3882a7989145698ea51a3ed1ec8ff"
+    },
+    "shared_vocabulary.json": {
+      "bytes": 2137483,
+      "sha256": "ee12302f160cdc16bbdf0c5ebf339d1413ca4e9285d27ee7425cbc1e99a4d86f"
+    },
+    "source.spm": {
+      "bytes": 1016851,
+      "sha256": "a982dbb9362861151e36b0db1595b324cd1ce09acf46ce1f4d6d624e11c5807f"
+    },
+    "target.spm": {
+      "bytes": 802387,
+      "sha256": "e69faed7f1e60eec38c64cceba35cc4fb05ec6478082f4c8a14b141fd6596e9e"
+    }
+  },
+  "lab_runtime_files": {
+    "ctranslate2/_ext.cp312-win_amd64.pyd": {
+      "bytes": 814080,
+      "sha256": "4c732e9fe97697adafe3f3fb79b4906559a2abbe1ec67afd9ea5fc7e1140652f"
+    },
+    "ctranslate2/ctranslate2.dll": {
+      "bytes": 65495552,
+      "sha256": "00d677b8eec690ee20fb9415c148f97f13398ca80d29a73ee3f18fa7b7bf04e0"
+    },
+    "ctranslate2/cudnn64_9.dll": {
+      "bytes": 266288,
+      "sha256": "9edbcdff73b0af070eb160b2ce66e59feca04aa017351d8eedcc5e8e149967d2"
+    },
+    "ctranslate2/libiomp5md.dll": {
+      "bytes": 1614192,
+      "sha256": "982233366b0afcda1e0f55a0b134097e35b779613f54ddb69e685e6cd06b755f"
+    },
+    "sentencepiece/_sentencepiece.cp312-win_amd64.pyd": {
+      "bytes": 1722880,
+      "sha256": "3faac6ace104814166177d05daa473d516b5208eb0b060a7cf0ad40d841088f7"
+    },
+    "sentencepiece.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll": {
+      "bytes": 575056,
+      "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde"
+    },
+    "sentencepiece.libs/vcomp140-f96f3a14d88d8846f31f3ab38a490304.dll": {
+      "bytes": 213072,
+      "sha256": "f96f3a14d88d8846f31f3ab38a490304ce7d6e4f70fae4304c63e59c7aea2d30"
+    }
+  }
+}

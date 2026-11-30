@@ -528,6 +528,7 @@ pub(crate) mod fakes {
 
     #[derive(Default)]
     struct FakeInserterState {
+        in_app_texts: Vec<String>,
         calls: Vec<&'static str>,
         fail_paste: bool,
         fail_preparation: bool,
@@ -564,15 +565,20 @@ pub(crate) mod fakes {
         pub(crate) fn calls(&self) -> Vec<&'static str> {
             self.inner.lock().unwrap().calls.clone()
         }
+
+        pub(crate) fn in_app_texts(&self) -> Vec<String> {
+            self.inner.lock().unwrap().in_app_texts.clone()
+        }
     }
 
     impl TextInserter for FakeInserter {
         type Target = ();
 
-        fn insert_in_app(&self, _: &str) -> Option<bool> {
+        fn insert_in_app(&self, text: &str) -> Option<bool> {
             let mut state = self.inner.lock().unwrap();
             if state.in_app.is_some() {
                 state.calls.push("insert_in_app");
+                state.in_app_texts.push(text.to_owned());
             }
             state.in_app
         }

@@ -1,0 +1,404 @@
+{
+  "schema_version": 1,
+  "id": "dictation-translation",
+  "title": "Локальный перевод русской диктовки на английский",
+  "status": "done",
+  "next": null,
+  "reason": null,
+  "claim": null,
+  "links": [
+    "docs/workstreams/dictation-translation/README.md",
+    "docs/workstreams/dictation-translation/log.md",
+    "docs/runbooks/dictation-smoke.md",
+    "docs/runbooks/windows-build.md",
+    "docs/workstreams/dictation-translation/T1-windows.md",
+    "docs/workstreams/dictation-translation/T1-artifacts.json",
+    "docs/workstreams/dictation-translation/T2-windows.md",
+    "docs/workstreams/dictation-translation/T5-pilot.md",
+    "docs/workstreams/dictation-translation/T6-windows.md",
+    "docs/workstreams/dictation-translation/T6-artifacts.json",
+    "docs/workstreams/dictation-translation/T6-manual-evaluation.md",
+    "docs/workstreams/dictation-translation/T7-windows.md"
+  ],
+  "steps": [
+    {
+      "id": "T1",
+      "title": "Подготовить воспроизводимый комплект модели и движка",
+      "status": "done",
+      "depends_on": [],
+      "required": [
+        "runtime",
+        "artifacts"
+      ],
+      "checks": [
+        {
+          "id": "runtime",
+          "status": "PASS",
+          "method": "command",
+          "command": "container.exe <offline> \"T1-smoke.py model-int8 --require-network-denied --report results/smoke.json\"",
+          "cwd": ".",
+          "at": "2026-11-29T12:22:34.917Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "Ryzen 7 7730U, 4 потока",
+            "runtime": "CPython 3.12.10, CTranslate2 4.9.1, SentencePiece 0.2.3"
+          },
+          "exit_code": 0,
+          "output": "WSAEACCES 10013, int8_float32, nonempty_utf8=true. Загрузка 352,6 мс, два вызова 171,1 и 134,7 мс.",
+          "evidence": "docs/workstreams/dictation-translation/T1-windows.md"
+        },
+        {
+          "id": "artifacts",
+          "status": "PASS",
+          "method": "command",
+          "command": "venv/Scripts/python.exe docs/workstreams/dictation-translation/T1-prepare.py <rebuild>, затем T1-smoke.py <rebuild/model-int8>",
+          "cwd": ".",
+          "at": "2026-11-29T12:22:34.917Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "Ryzen 7 7730U, 4 потока",
+            "runtime": "CPython 3.12.10, CTranslate2 4.9.1, SentencePiece 0.2.3"
+          },
+          "exit_code": 0,
+          "output": "С чистого каталога получены семь файлов (246029797 байт), размеры и SHA-256 совпали. Повторный запуск готового комплекта прошёл.",
+          "evidence": "docs/workstreams/dictation-translation/T1-windows.md"
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "title": "Подключить поставку компонента и локальный worker",
+      "status": "done",
+      "depends_on": [
+        "T1"
+      ],
+      "required": [
+        "installation",
+        "worker"
+      ],
+      "checks": [
+        {
+          "id": "installation",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture",
+          "cwd": ".",
+          "at": "2026-11-29T12:40:26.140Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "AMD Ryzen 7 7730U",
+            "toolchain": "Rust 1.98.1, MSVC 19.44.35228, CMake 4.2.0, Ninja 1.13.0"
+          },
+          "exit_code": 0,
+          "output": "T2 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal. Закрылись отмена перед импортом, повтор после staging, отказ при неверных хэшах worker и модели, восстановление и сохранение соседнего файла.",
+          "evidence": "docs/workstreams/dictation-translation/T2-windows.md"
+        },
+        {
+          "id": "worker",
+          "status": "PASS",
+          "method": "command",
+          "command": "container.exe <offline> t2-check.py и cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture",
+          "cwd": ".",
+          "at": "2026-11-29T12:40:26.140Z",
+          "environment": {
+            "os": "Windows 11 x64 10.0.26300",
+            "cpu": "AMD Ryzen 7 7730U",
+            "toolchain": "Rust 1.98.1, MSVC 19.44.35228, CMake 4.2.0, Ninja 1.13.0"
+          },
+          "exit_code": 0,
+          "output": "WSAEACCES 10013, три непустых UTF-8 ответа, включая 624 токена. parent_exit_verified=true. Rust: тёплое переиспользование PID и следующий успешный запрос после остановки worker.",
+          "evidence": "docs/workstreams/dictation-translation/T2-windows.md"
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "title": "Провести результат перевода через общую доставку диктовки",
+      "status": "done",
+      "depends_on": [
+        "T2"
+      ],
+      "required": [
+        "routing",
+        "delivery"
+      ],
+      "checks": [
+        {
+          "id": "routing",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib dictation:: -- --quiet",
+          "cwd": ".",
+          "at": "2026-11-29T17:19:23.351Z",
+          "environment": {
+            "os": "Windows 11 x64, 26300",
+            "rust": "Rust 1.98.1 MSVC",
+            "test": "Подмены распознавания, перевода, вставки и буфера. Реальная in-memory SQLite."
+          },
+          "exit_code": 0,
+          "output": "178 passed, 0 failed, 1 ignored. Отсутствующий ключ, выключенная опция, EN, auto, сервер и облако обходят перевод. Для локального RU с опцией очищенная строка передаётся один раз.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        },
+        {
+          "id": "delivery",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib dictation:: -- --quiet",
+          "cwd": ".",
+          "at": "2026-11-29T17:19:23.351Z",
+          "environment": {
+            "os": "Windows 11 x64, 26300",
+            "rust": "Rust 1.98.1 MSVC",
+            "test": "Подмены распознавания, перевода, вставки и буфера. Реальная in-memory SQLite."
+          },
+          "exit_code": 0,
+          "output": "178 passed, 0 failed, 1 ignored. Внутренняя вставка, режим буфера, отказ авто-вставки, пустой ответ, сбой, таймаут, согласие на историю и учёт распознанных секунд проверены.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        }
+      ]
+    },
+    {
+      "id": "T4",
+      "title": "Добавить настройку и интерактивную справку RU/EN",
+      "status": "done",
+      "depends_on": [
+        "T3"
+      ],
+      "required": [
+        "settings",
+        "help"
+      ],
+      "checks": [
+        {
+          "id": "settings",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet; cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_component -- --ignored --nocapture",
+          "cwd": ".",
+          "at": "2026-11-29T17:30:49.624Z",
+          "environment": {
+            "os": "Windows 11 x64 26300",
+            "rust": "Rust 1.98.1 MSVC",
+            "fixture": "Локальный комплект T1/T2, отдельная временная SQLite"
+          },
+          "exit_code": 0,
+          "output": "472 passed, 8 ignored; отдельный native smoke 1 passed. Старый профиль, сохранение настройки при повторном открытии, выключение при удалении, монотонный прогресс и отмена начавшегося импорта.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        },
+        {
+          "id": "help",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm build; pnpm exec vite preview --host 127.0.0.1 --port 14326 --strictPort; node <temp>/check-dictation-translation.cjs",
+          "cwd": ".",
+          "at": "2026-11-29T17:30:49.624Z",
+          "environment": {
+            "os": "Windows 11 x64 26300",
+            "ui": "Chromium/Playwright, production frontend, подмена Tauri IPC",
+            "node": "Node 24.19.0, pnpm 12.4.1"
+          },
+          "exit_code": 0,
+          "output": "ru/en PASS: Help → Show, import progress, cancel, reopen, disable, remove. Ссылка ведёт к настройке, индикатор получает данные канала.",
+          "evidence": "docs/workstreams/dictation-translation/log.md"
+        }
+      ]
+    },
+    {
+      "id": "T5",
+      "title": "Собрать и передать пользователю локальный пилот",
+      "status": "done",
+      "depends_on": [
+        "T4"
+      ],
+      "required": [
+        "build",
+        "handoff"
+      ],
+      "checks": [
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm tauri build --config src-tauri/tauri.translation-pilot.conf.json; 7z.exe l -ba -slt <installer>; 7z.exe x <installer> <EXE> <pdfium>",
+          "cwd": ".",
+          "at": "2026-11-29T17:42:59.576Z",
+          "environment": {
+            "os": "Windows 11 x64 26300",
+            "rust": "Rust 1.98.1 MSVC",
+            "node": "Node v24.19.0, pnpm 12.4.1",
+            "archive": "7-Zip 26.05"
+          },
+          "exit_code": 0,
+          "output": "Finished 1 bundle; NSIS 10845385 байт. В перечне NSIS нет модели или движка перевода. Из архива извлечены EXE и Pdfium, продукт 0.8.0.",
+          "evidence": "docs/workstreams/dictation-translation/T5-pilot.md"
+        },
+        {
+          "id": "handoff",
+          "status": "PASS",
+          "method": "manual",
+          "command": "Запуск распакованного EXE и передача инструкции T5",
+          "cwd": ".",
+          "at": "2026-11-29T17:42:59.576Z",
+          "environment": {
+            "os": "Windows 11 x64 26300",
+            "profile": "app.glagol.translation-pilot"
+          },
+          "exit_code": null,
+          "output": "Нативное окно открылось, UI ready в отдельном профиле. Комплект из 8 файлов проверен. Пользователю переданы EXE, NSIS, папка импорта и сценарии ручной проверки.",
+          "evidence": "docs/workstreams/dictation-translation/T5-pilot.md"
+        }
+      ]
+    },
+    {
+      "id": "T6",
+      "title": "Добавить Tencent Hy-MT3 как второй локальный переводчик",
+      "status": "done",
+      "depends_on": [
+        "T5"
+      ],
+      "required": [
+        "native",
+        "switch",
+        "build"
+      ],
+      "checks": [
+        {
+          "id": "native",
+          "command": "cmake --build <native-build> --target glagol-hy-mt3-worker -j 8",
+          "output": "Linking CXX executable glagol-hy-mt3-worker.exe. Separate AppContainer smoke returned 10013 for TCP and two non-empty UTF-8 responses. Worker exited with parent.",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-29T18:26:19.451Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        },
+        {
+          "id": "switch",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_hy_mt3_keeps_opus_mt -- --ignored --nocapture",
+          "output": "1 passed. Both packages verified, Hy-MT3 process reused, OPUS-MT translated after removing Hy-MT3 from the isolated profile.",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-29T18:26:19.451Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        },
+        {
+          "id": "build",
+          "command": "pnpm tauri build --config src-tauri/tauri.translation-pilot.conf.json",
+          "output": "Finished 1 bundle. 7-Zip extracted EXE and pdfium.dll; optional models and workers absent from NSIS.",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-29T18:26:19.451Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        },
+        {
+          "id": "ui",
+          "status": "PASS",
+          "method": "manual",
+          "command": "Open the extracted Windows pilot and go to Settings → Dictation → Translate dictation into English.",
+          "at": "2026-11-29T18:26:19.451Z",
+          "cwd": ".",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": null,
+          "output": "Existing OPUS-MT selected. Tencent Hy-MT3 1.8B has Import and enable. No settings changed in the existing profile.",
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        }
+      ]
+    },
+    {
+      "id": "T7",
+      "title": "Оставить Hy-MT3 для релиза и убрать OPUS-MT с её файлами",
+      "status": "done",
+      "depends_on": [
+        "T6"
+      ],
+      "required": [
+        "upgrade",
+        "build"
+      ],
+      "checks": [
+        {
+          "id": "upgrade",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-30T08:31:43.383Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t7-complete",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet",
+          "output": "473 passed, 0 failed, 8 ignored. Upgrade test covers removing retired directories twice, clearing the legacy selection and preserving or disabling the switch according to Hy-MT3 presence."
+        },
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-30T08:31:43.383Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t7-complete",
+          "command": "pnpm tauri build --config src-tauri/tauri.translation-pilot.conf.json",
+          "output": "Finished 1 bundle. Extracted the executable and pdfium.dll with 7-Zip. Optional translation weights and workers are absent from NSIS."
+        },
+        {
+          "id": "user-manual",
+          "status": "PASS",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-11-30T08:41:13.194Z",
+          "environment": {
+            "platform": "Windows, local T7 pilot"
+          },
+          "command": "User's manual check of the Hy-MT3-only pilot",
+          "exit_code": null,
+          "output": "The user reported a successful manual check. No individual scenarios were specified.",
+          "evidence": "docs/workstreams/dictation-translation/log.md#t7-user-manual"
+        }
+      ]
+    }
+  ]
+}

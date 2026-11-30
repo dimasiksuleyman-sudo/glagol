@@ -1,0 +1,8 @@
+OPUS-MT: opus-mt-tc-big-zle-en
+Authors: Language Technology Research Group, University of Helsinki (Helsinki-NLP),
+and the OPUS-MT team. See acknowledgements and credits in the original model card:
+https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-zle-en/blob/09a40f722d6d8b76aaad6fe51a06c914622a13d1/README.md
+License: Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+Glagol pilot modifications: converted the Transformers checkpoint to CTranslate2
+and quantized the weights to INT8. Source and target SentencePiece files are unchanged.

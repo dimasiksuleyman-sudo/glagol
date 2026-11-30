@@ -1,14 +1,16 @@
 {
   "schema_version": 1,
   "id": "github-screenshots",
-  "title": "Скриншоты GitHub для 0.5.0",
+  "title": "Скриншоты и главный README для GitHub",
   "status": "done",
   "next": null,
   "reason": null,
   "claim": null,
   "links": [
     "docs/workstreams/github-screenshots/README.md",
-    "docs/workstreams/github-screenshots/log.md"
+    "docs/workstreams/github-screenshots/log.md",
+    "docs/screenshots/0.8.0/README.md",
+    "docs/screenshots/0.8.0/manifest.json"
   ],
   "steps": [
     {
@@ -80,6 +82,52 @@
           "exit_code": 0,
           "output": "Public main matches HEAD; 10 files verified; four PNG originals byte-identical. Local documentation checks: 49/49 tests, 53 relative links and runbook integrity PASS.",
           "evidence": "docs/workstreams/github-screenshots/log.md"
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "Обновить двуязычный главный README и снимки текущего Windows-пилота",
+      "status": "done",
+      "depends_on": [
+        "S2"
+      ],
+      "required": [
+        "visual",
+        "validation"
+      ],
+      "checks": [
+        {
+          "id": "visual",
+          "status": "PASS",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-11-30T08:51:35.534Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": null,
+          "evidence": "docs/workstreams/github-screenshots/log.md#s3-capture",
+          "command": "Inspect four original WebView2 PNGs and captions in Russian and English",
+          "output": "Four readable 0.8.0 captures with demonstration data. GigaAM v4, Hy-MT3, Qwen3-TTS, library and Help labels visible."
+        },
+        {
+          "id": "validation",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-30T08:51:35.534Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/github-screenshots/log.md#s3-complete",
+          "command": "pnpm runbook:test",
+          "output": "53 passed, 0 failed. Separate Node check passed 55 local links and anchors, PNG dimensions and SHA-256."
         }
       ]
     }
