@@ -72,6 +72,27 @@ fn save_preference(conn: &rusqlite::Connection, enabled: bool) -> Result<(), Str
     Ok(())
 }
 
+/// Drops the retired model choice and preserves translation if Hy-MT3 is installed.
+pub(crate) fn upgrade(
+    conn: &rusqlite::Connection,
+    translation: &Translation,
+) -> Result<(), String> {
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|_| message(SETTINGS_ERROR))?;
+    if read_translate_to_english(&tx).map_err(|_| message(SETTINGS_ERROR))?
+        && !translation.has_installation().map_err(translate_error)?
+    {
+        save_preference(&tx, false)?;
+    }
+    tx.execute(
+        "DELETE FROM app_settings WHERE key = ?1",
+        ["dictation_translation_model"],
+    )
+    .map_err(|_| message(SETTINGS_ERROR))?;
+    tx.commit().map_err(|_| message(SETTINGS_ERROR))
+}
+
 #[tauri::command]
 pub async fn get_translation_settings(
     state: State<'_, AppState>,
@@ -120,7 +141,7 @@ pub async fn import_translation(
     on_progress: Channel<ImportProgress>,
 ) -> Result<(), String> {
     let _operation = controls.operation.try_lock().map_err(|_| message(BUSY))?;
-    if !translation.is_supported() {
+    if !Translation::is_supported() {
         return Err(translate_error(Error::Unavailable));
     }
     // Only the native picker supplies a path. The webview cannot request an arbitrary path.
@@ -191,6 +212,44 @@ async fn remove_and_disable(state: &AppState, translation: &Translation) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upgrade_disables_retired_translation_when_hy_mt3_is_missing() {
+        let root = std::env::temp_dir().join(format!(
+            "glagol-translation-upgrade-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let old_model = root.join("opus-mt-ct2-4.9.1");
+        let old_staging = root.join("opus-mt-ct2-4.9.1.incoming");
+        let other = root.join("other");
+        for folder in [&old_model, &old_staging, &other] {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        let conn = crate::db::init_database(&root.join("settings.db")).unwrap();
+        save_preference(&conn, true).unwrap();
+        repository::set_setting(&conn, "dictation_translation_model", "opus_mt", 1).unwrap();
+        let translation = Translation::new(root.clone());
+        upgrade(&conn, &translation).unwrap();
+        assert!(!read_translate_to_english(&conn).unwrap());
+        assert_eq!(
+            repository::get_setting(&conn, "dictation_translation_model").unwrap(),
+            None
+        );
+        translation.remove_retired_model().unwrap();
+        translation.remove_retired_model().unwrap();
+        assert!(!old_model.exists() && !old_staging.exists());
+        assert!(other.exists());
+
+        let hy = root.join("hy-mt3-1.8b-q4-k-m");
+        std::fs::create_dir(&hy).unwrap();
+        save_preference(&conn, true).unwrap();
+        upgrade(&conn, &translation).unwrap();
+        translation.remove_retired_model().unwrap();
+        assert!(read_translate_to_english(&conn).unwrap());
+        assert!(hy.exists());
+        drop(conn);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[tokio::test]
     async fn translation_preference_survives_reopening_and_removal_clears_it() {

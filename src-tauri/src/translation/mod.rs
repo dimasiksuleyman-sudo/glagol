@@ -19,11 +19,13 @@ use tokio::sync::Mutex;
 use worker::Worker;
 
 const MANIFEST: &str =
-    include_str!("../../../docs/workstreams/dictation-translation/T1-artifacts.json");
-pub(crate) const MODEL_ID: &str = "opus-mt-tc-big-zle-en";
-pub(crate) const EXECUTABLE: &str = "glagol-translation-worker.exe";
-const ACTIVE: &str = "opus-mt-ct2-4.9.1";
-const STAGING: &str = "opus-mt-ct2-4.9.1.incoming";
+    include_str!("../../../docs/workstreams/dictation-translation/T6-artifacts.json");
+pub(crate) const MODEL_ID: &str = "hy-mt3-1.8b-q4-k-m";
+pub(crate) const EXECUTABLE: &str = "glagol-hy-mt3-worker.exe";
+#[cfg(all(windows, target_arch = "x86_64"))]
+const WORKER_SHA256: &str = "cc0860f0d1885b46ff602823ab2be80df88eac0b70ee8c9acdcd594d8f65695d";
+const ACTIVE: &str = "hy-mt3-1.8b-q4-k-m";
+const STAGING: &str = "hy-mt3-1.8b-q4-k-m.incoming";
 const MAX_WORKER_BYTES: u64 = 64 * 1024 * 1024;
 const START_TIMEOUT: Duration = Duration::from_secs(15);
 const TRANSLATE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -85,7 +87,6 @@ struct Artifact {
 /// Owns one versioned component and serializes access to its model and process.
 pub struct Translation {
     root: PathBuf,
-    worker_sha256: Option<&'static str>,
     slot: Arc<Mutex<Option<Worker>>>,
     importing: Arc<AtomicBool>,
 }
@@ -95,25 +96,40 @@ impl Translation {
     pub fn new(root: PathBuf) -> Self {
         Self {
             root,
-            worker_sha256: option_env!("GLAGOL_TRANSLATION_WORKER_SHA256"),
             slot: Arc::default(),
             importing: Arc::default(),
         }
     }
 
-    fn pin(&self) -> Result<&'static str, Error> {
-        self.worker_sha256
-            .filter(|pin| cfg!(all(windows, target_arch = "x86_64")) && pin.len() == 64)
-            .ok_or(Error::Unavailable)
+    fn pin() -> Result<&'static str, Error> {
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        if std::is_x86_feature_detected!("avx2") {
+            return Ok(WORKER_SHA256);
+        }
+        Err(Error::Unavailable)
     }
 
-    pub(crate) fn is_supported(&self) -> bool {
-        self.pin().is_ok()
+    pub(crate) fn is_supported() -> bool {
+        Self::pin().is_ok()
+    }
+
+    /// Checks whether an imported Hy-MT3 directory exists before upgrading preferences.
+    pub(crate) fn has_installation(&self) -> Result<bool, Error> {
+        Ok(directory_exists(&self.root)? && directory_exists(&self.root.join(ACTIVE))?)
+    }
+
+    /// Removes only the retired app-owned component. Retried on later startups.
+    pub(crate) fn remove_retired_model(&self) -> Result<(), Error> {
+        if directory_exists(&self.root)? {
+            remove_directory(&self.root.join("opus-mt-ct2-4.9.1.incoming"))?;
+            remove_directory(&self.root.join("opus-mt-ct2-4.9.1"))?;
+        }
+        Ok(())
     }
 
     /// Checks the installed files without loading the model.
     pub async fn status(&self) -> Status {
-        let Ok(pin) = self.pin() else {
+        let Ok(pin) = Self::pin() else {
             return Status::Unavailable;
         };
         let guard = match self.slot.clone().try_lock_owned() {
@@ -140,7 +156,7 @@ impl Translation {
         .unwrap_or(Status::Repair)
     }
 
-    /// Imports the T1 payload and a worker built with the pin approved at compile time.
+    /// Imports the Hy-MT3 payload and a worker built with the pin approved at compile time.
     /// Cancellation is checked during file copies and before activation.
     pub async fn import(
         &self,
@@ -149,7 +165,7 @@ impl Translation {
         cancel: Arc<AtomicBool>,
         progress: impl FnMut(ImportProgress) + Send + 'static,
     ) -> Result<(), Error> {
-        let pin = self.pin()?;
+        let pin = Self::pin()?;
         let mut guard = self.slot.clone().lock_owned().await;
         check_cancel(&cancel)?;
         if let Some(worker) = guard.take() {
@@ -193,7 +209,7 @@ impl Translation {
         if input.trim().is_empty() || input.len() > worker::MAX_REQUEST {
             return Err(Error::Input);
         }
-        let pin = self.pin()?;
+        let pin = Self::pin()?;
         let mut slot = self.slot.lock().await;
         // Keep the worker outside the slot while I/O is pending, so cancelling the
         // caller kills the process instead of leaving a stale response in the pipe.
@@ -445,10 +461,10 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "requires the T1 model, the native worker and a matching build pin"]
+    #[ignore = "requires the Hy-MT3 package and its matching build pin"]
     async fn native_translation_component() {
-        let payload = PathBuf::from(std::env::var_os("GLAGOL_T1_MODEL").unwrap());
-        let executable = PathBuf::from(std::env::var_os("GLAGOL_T2_WORKER").unwrap());
+        let payload = PathBuf::from(std::env::var_os("GLAGOL_HY_MT3_PACKAGE").unwrap());
+        let executable = payload.join(EXECUTABLE);
         let profile =
             Profile(std::env::temp_dir().join(format!("Glagol тест {}", uuid::Uuid::new_v4())));
         fs::create_dir(&profile.0).unwrap();
@@ -541,7 +557,7 @@ mod tests {
             .import(&payload, &executable, cancel.clone(), |_| {})
             .await
             .unwrap();
-        let path = root.join(ACTIVE).join("source.spm");
+        let path = root.join(ACTIVE).join("LICENSE.txt");
         let mut corrupt = fs::read(&path).unwrap();
         corrupt[0] ^= 1;
         fs::write(&path, corrupt).unwrap();
@@ -569,7 +585,7 @@ mod tests {
         component.remove().await.unwrap();
         assert_eq!(component.status().await, Status::Missing);
         println!(
-            "T2 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal"
+            "Hy-MT3 PASS: staging recovery, warm reuse, worker restart, integrity, repair, removal"
         );
     }
 }

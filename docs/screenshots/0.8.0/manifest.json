@@ -1,0 +1,30 @@
+[
+  {
+    "file": "dictation-ru.png",
+    "width": 1475,
+    "height": 1025,
+    "bytes": 107932,
+    "sha256": "17ac43f44b18700e652ceba429b08cbd0697cb598932ba91d80235fb1e9edd7e"
+  },
+  {
+    "file": "help-ru.png",
+    "width": 1475,
+    "height": 1025,
+    "bytes": 131454,
+    "sha256": "3a6c3c19d8fb99e6335c962848cb628b5d411dd1cf672958d8e8316b1040004e"
+  },
+  {
+    "file": "library-en.png",
+    "width": 1475,
+    "height": 1025,
+    "bytes": 59840,
+    "sha256": "9a7ebb464dff9df0874c6a40428bf7558cd1bc3989035ac3ee7f2844b5e2d029"
+  },
+  {
+    "file": "synthesize-en.png",
+    "width": 1475,
+    "height": 1025,
+    "bytes": 89806,
+    "sha256": "35988f490e1fbaea49082d40f949f2a0113d8f19704db8d32945a9103f1e14ed"
+  }
+]

@@ -199,7 +199,18 @@ pub fn run() {
             let local_models = std::sync::Arc::new(local_models);
             local_models.start_onnx_idle_task();
             app.manage(local_models.clone());
-            app.manage(translation::Translation::new(paths::translation_root(app.handle())?));
+            let translator = translation::Translation::new(paths::translation_root(app.handle())?);
+            {
+                let state = app.state::<state::AppState>();
+                let conn = state.db.lock().map_err(|e| e.to_string())?;
+                if let Err(error) = commands::translation::upgrade(&conn, &translator) {
+                    tracing::warn!(%error, "could not update translation settings");
+                }
+            }
+            if let Err(error) = translator.remove_retired_model() {
+                tracing::warn!(%error, "could not clean up retired translation files");
+            }
+            app.manage(translator);
             app.manage(commands::translation::TranslationControls::default());
             app.manage(commands::lan_server::LanServerState::default());
             // Learn the graphics card for the recommendation without loading a

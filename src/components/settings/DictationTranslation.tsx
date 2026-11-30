@@ -17,8 +17,8 @@ interface Props {
 
 function size(bytes: number) {
   return new Intl.NumberFormat(currentLocale(), {
-    style: "unit", unit: "megabyte", maximumFractionDigits: 1,
-  }).format(bytes / 1_000_000);
+    style: "unit", unit: bytes >= 1e9 ? "gigabyte" : "megabyte", maximumFractionDigits: 2,
+  }).format(bytes / (bytes >= 1e9 ? 1e9 : 1e6));
 }
 
 export function DictationTranslation({ activeMode, language, disabled }: Props) {
@@ -87,14 +87,14 @@ export function DictationTranslation({ activeMode, language, disabled }: Props) 
         <Button size="sm" variant="outline" onClick={() => void refresh()}>{t("Retry")}</Button>
       </div>}
       {!settings && !loadError && <p role="status" className="text-sm">{t("Checking translation files…")}</p>}
-      {settings?.status === "unavailable" && <p className="text-sm">{t("Translation is available in compatible Windows x64 builds.")}</p>}
+      {settings?.status === "unavailable" && <p className="text-sm">{t("Translation requires Windows x64 and an AVX2 processor.")}</p>}
       {supported && settings && <>
         <p className="text-xs text-muted-foreground">
-          {t("Helsinki-NLP OPUS-MT · CC BY 4.0 · {p0} for the model, plus the worker", { p0: size(settings.model_bytes) })}
+          {t("Tencent Hy-MT3 1.8B · Apache 2.0 · {p0} for the model, plus the worker", { p0: size(settings.model_bytes) })}
         </p>
         {!settings.eligible && <p className="text-sm">{t("Select local recognition and Russian to use translation.")}</p>}
         {settings.status === "missing" && <p className="text-sm">
-          {t("Choose a folder containing the model files and glagol-translation-worker.exe.")}
+          {t("Choose a folder containing the model files and glagol-hy-mt3-worker.exe.")}
         </p>}
         {settings.status === "repair" && <p role="alert" className="text-sm text-destructive">
           {t("Translation files need repair. Import the package again.")}

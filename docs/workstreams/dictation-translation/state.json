@@ -14,7 +14,11 @@
     "docs/workstreams/dictation-translation/T1-windows.md",
     "docs/workstreams/dictation-translation/T1-artifacts.json",
     "docs/workstreams/dictation-translation/T2-windows.md",
-    "docs/workstreams/dictation-translation/T5-pilot.md"
+    "docs/workstreams/dictation-translation/T5-pilot.md",
+    "docs/workstreams/dictation-translation/T6-windows.md",
+    "docs/workstreams/dictation-translation/T6-artifacts.json",
+    "docs/workstreams/dictation-translation/T6-manual-evaluation.md",
+    "docs/workstreams/dictation-translation/T7-windows.md"
   ],
   "steps": [
     {
@@ -242,6 +246,157 @@
           "exit_code": null,
           "output": "Нативное окно открылось, UI ready в отдельном профиле. Комплект из 8 файлов проверен. Пользователю переданы EXE, NSIS, папка импорта и сценарии ручной проверки.",
           "evidence": "docs/workstreams/dictation-translation/T5-pilot.md"
+        }
+      ]
+    },
+    {
+      "id": "T6",
+      "title": "Добавить Tencent Hy-MT3 как второй локальный переводчик",
+      "status": "done",
+      "depends_on": [
+        "T5"
+      ],
+      "required": [
+        "native",
+        "switch",
+        "build"
+      ],
+      "checks": [
+        {
+          "id": "native",
+          "command": "cmake --build <native-build> --target glagol-hy-mt3-worker -j 8",
+          "output": "Linking CXX executable glagol-hy-mt3-worker.exe. Separate AppContainer smoke returned 10013 for TCP and two non-empty UTF-8 responses. Worker exited with parent.",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-29T18:26:19.451Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        },
+        {
+          "id": "switch",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_hy_mt3_keeps_opus_mt -- --ignored --nocapture",
+          "output": "1 passed. Both packages verified, Hy-MT3 process reused, OPUS-MT translated after removing Hy-MT3 from the isolated profile.",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-29T18:26:19.451Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        },
+        {
+          "id": "build",
+          "command": "pnpm tauri build --config src-tauri/tauri.translation-pilot.conf.json",
+          "output": "Finished 1 bundle. 7-Zip extracted EXE and pdfium.dll; optional models and workers absent from NSIS.",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-29T18:26:19.451Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        },
+        {
+          "id": "ui",
+          "status": "PASS",
+          "method": "manual",
+          "command": "Open the extracted Windows pilot and go to Settings → Dictation → Translate dictation into English.",
+          "at": "2026-11-29T18:26:19.451Z",
+          "cwd": ".",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": null,
+          "output": "Existing OPUS-MT selected. Tencent Hy-MT3 1.8B has Import and enable. No settings changed in the existing profile.",
+          "evidence": "docs/workstreams/dictation-translation/log.md#t6-final-checks"
+        }
+      ]
+    },
+    {
+      "id": "T7",
+      "title": "Оставить Hy-MT3 для релиза и убрать OPUS-MT с её файлами",
+      "status": "done",
+      "depends_on": [
+        "T6"
+      ],
+      "required": [
+        "upgrade",
+        "build"
+      ],
+      "checks": [
+        {
+          "id": "upgrade",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-30T08:31:43.383Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t7-complete",
+          "command": "cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet",
+          "output": "473 passed, 0 failed, 8 ignored. Upgrade test covers removing retired directories twice, clearing the legacy selection and preserving or disabling the switch according to Hy-MT3 presence."
+        },
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-30T08:31:43.383Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "cpu": "Ryzen 7 7730U",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t7-complete",
+          "command": "pnpm tauri build --config src-tauri/tauri.translation-pilot.conf.json",
+          "output": "Finished 1 bundle. Extracted the executable and pdfium.dll with 7-Zip. Optional translation weights and workers are absent from NSIS."
+        },
+        {
+          "id": "user-manual",
+          "status": "PASS",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-11-30T08:41:13.194Z",
+          "environment": {
+            "platform": "Windows, local T7 pilot"
+          },
+          "command": "User's manual check of the Hy-MT3-only pilot",
+          "exit_code": null,
+          "output": "The user reported a successful manual check. No individual scenarios were specified.",
+          "evidence": "docs/workstreams/dictation-translation/log.md#t7-user-manual"
         }
       ]
     }

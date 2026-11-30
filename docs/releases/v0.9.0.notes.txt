@@ -1,0 +1,3 @@
+Диктуйте по-русски, вставляйте английский текст. Распакуйте отдельный комплект Hy-MT3 из релиза и импортируйте его через «Настройки → Диктовка → Переводить диктовку на английский». Перевод работает локально. Для Hy-MT3 нужен процессор с AVX2.
+
+Dictate in Russian and insert English text. Extract the separate Hy-MT3 package from the release and import it under Settings → Dictation → Translate dictation into English. Translation runs offline. Hy-MT3 requires an AVX2 processor.

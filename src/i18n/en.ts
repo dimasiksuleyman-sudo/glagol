@@ -48,7 +48,7 @@ export const en = {
   helpOnnxHint: "Open Manage models to switch between GigaAM v3 and v4 or remove an inactive model.",
   helpOnnxTip: "You can switch back to a downloaded dictation model under Manage models.",
   helpTranslationTitle: "Dictate in Russian and insert English",
-  helpTranslationSteps: "In Settings → Dictation, select On this computer and Russian.\nOpen Translate dictation into English. Choose Import and enable and select the folder with the model and worker.\nDictate with your usual shortcut. You can turn translation off or remove the model from the same settings.",
+  helpTranslationSteps: "In Settings → Dictation, select On this computer and Russian.\nOpen Translate dictation into English. Choose Import and enable and select the Tencent Hy-MT3 package folder.\nDictate with your usual shortcut. You can turn translation off or remove the model from the same settings.",
   helpTranslationHint: "Import the translation package here or turn translation on after importing it.",
   helpTranslationTip: "In a compatible build, you can translate Russian dictation into English right on your computer.",
   helpMicrophoneTitle: "Choose a microphone",
