@@ -1,14 +1,14 @@
-# Glagol user guide — 0.9.0
+# Glagol user guide — 0.9.1
 
 [Русский](USER_GUIDE.ru.md) · [README](README.md)
 
 Glagol reads English and Russian documents aloud and turns dictation into text.
-This guide describes [Glagol 0.9.0](docs/releases/v0.9.0.md).
+This guide describes [Glagol 0.9.1](docs/releases/v0.9.1.md).
 The GitHub link at the bottom of the sidebar opens the author's profile in your browser.
 
 ## Installation
 
-Windows 10/11 x64 is required. Run `Glagol_0.9.0_x64-setup.exe`.
+Windows 10/11 x64 is required. Run `Glagol_0.9.1_x64-setup.exe`.
 The installer offers English and Russian, starts with Windows' language and uses
 English as fallback. The unsigned installer may trigger SmartScreen: check the
 artifact's source and SHA-256 before choosing More info → Run anyway. Installation
@@ -276,15 +276,14 @@ same phrases and read timings in **Settings → General → Diagnostics**.
 
 **Dictate in Russian and insert English.** In a compatible Windows x64 build,
 select **On this computer** and Russian in **Settings → Dictation**. Under
-**Translate dictation into English**, click **Import and enable** and select the extracted Tencent Hy-MT3 package folder. [Download the Hy-MT3 package](https://github.com/dimasiksuleyman-sudo/glagol/releases/download/v0.9.0/Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip)
-The package uses about 1.35 GB and includes `glagol-hy-mt3-worker.exe`.
-Its CPU worker uses AVX2. You can cancel the import.
-On upgrade from the translation pilot, Glagol removes its retired translation files.
-If Hy-MT3 is already installed, your translation preference carries over. Otherwise, import Hy-MT3 to enable translation.
-After import, use either dictation shortcut. Glagol translates offline and
+**Translate dictation into English**, click **Download and enable**. Glagol
+downloads about 1.35 GB and installs Tencent Hy-MT3. Its CPU worker requires
+AVX2. You can cancel and resume the download. An existing Hy-MT3 installation
+and your translation preference carry over when you update.
+After installation, use either dictation shortcut. Glagol translates offline and
 delivers English text using your selected insertion mode. Opt-in history records
 the delivered text. If translation fails, Glagol shows an error and leaves the
-target and clipboard untouched. Import the package again to repair the files.
+target and clipboard untouched. Download the package again to repair the files.
 Turn off the switch to resume Russian output. **Remove translation model**
 also switches translation off and frees the space.
 In **Help → Dictate in

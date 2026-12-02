@@ -138,3 +138,41 @@ pnpm context:refresh — код 0, context-status write: OK. pnpm runbook:check 
 ## 2026-11-30T08:41:13.194Z — пользователь подтвердил ручную проверку
 
 Manual, reported. Пользователь сообщил, что ручная проверка локального пилота T7 прошла успешно. Перечень отдельных сценариев не указан. Запись подтверждает оценку пользователя. Публичная доставка не выполнялась.
+
+## 2026-12-02T18:48:16.303Z — T8, штатное скачивание Hy-MT3
+
+Claim Codex, ветка codex/dictation-translation-t8 от origin/main {"scope":"main","sha":"fa2f05b62828fb12ccdfac3591d14423801232b8"}. Версия 0.9.1. Переиспользуем загрузчик моделей и опубликованный ZIP с фиксированным SHA-256. Ручной импорт сохраняется для установки из заранее полученной папки.
+
+<a id="t8-complete"></a>
+
+## 2026-12-02T18:58:07.362Z — T8, локальная сборка 0.9.1
+
+Hy-MT3 скачивается из настроек по закреплённому URL релиза v0.9.0. Общий загрузчик сохраняет .part и проверяет размер и SHA-256 ZIP. Установщик распаковывает только ожидаемые файлы в промежуточную папку и проверяет их хэши перед активацией. Доступны отмена, продолжение и ручной импорт. Каталог готовой модели и настройка перевода сохранены. Обновлены встроенная справка, README, оба руководства и CHANGELOG.
+
+Из корня Windows 11 Home x64, Rust 1.98.1 MSVC, Node 24.19.0, pnpm 12.4.1. cargo fmt --manifest-path src-tauri/Cargo.toml --check и cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings — код 0. cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet — код 0, 473 passed, 9 ignored. pnpm exec tsc --noEmit, node scripts/i18n-check.mjs, pnpm build — код 0, I18N PASS: 552 keys, Vite built. pnpm runbook:test — код 0, 53 passed.
+
+cargo test --locked --manifest-path src-tauri/Cargo.toml --lib native_translation_download_resumes_and_installs -- --ignored --nocapture — код 0, 1 passed. Первые байты взяты из локального релизного ZIP, последние 65 536 байт скачаны с GitHub по Range. Проверены отмена, сохранение частичной загрузки, SHA-256 ZIP и комплекта, установка и удаление в отдельном пустом профиле. Полное повторное скачивание и ручная проверка диктовки не выполнялись.
+
+pnpm tauri build — код 0, Finished 1 bundle. 7z l -ba -slt с локальным 7-Zip — код 0. EXE ProductVersion 0.9.1, комплекта Hy-MT3 в NSIS нет. Get-FileHash -Algorithm SHA256 — код 0. src-tauri/target/release/bundle/nsis/Glagol_0.9.1_x64-setup.exe, 10861847 байт, SHA-256 b31b2433deb334e8b9386db888b75b1bd49b2a926da9798b89a88ef14edf4259. Подпись обновителя, установка на рабочий компьютер и публикация не выполнялись.
+
+T8 завершён. Остальные активные серии сохранены. Сборка готова к ручной проверке пользователем.
+
+<a id="t8-user-manual"></a>
+
+## 2026-12-02T19:42:32.113Z — ручная проверка T8 и решение по импорту
+
+Manual, reported. Пользователь подтвердил работоспособность 0.9.1 и заметил кнопку импорта. Частные сценарии не уточнялись. По запросу убираем импорт из папки для единого способа установки. Проверка кода подтвердила закреплённые SHA-256 файлов при старом импорте.
+
+T9: claim Codex, ветка codex/dictation-translation-t9, база origin/main {"scope":"main","sha":"fa2f05b62828fb12ccdfac3591d14423801232b8"}. T8 ещё находится в локальных изменениях, они перенесены в текущую ветку без коммита.
+
+<a id="t9-complete"></a>
+
+## 2026-12-02T19:59:13.829Z — T9, повторная сборка 0.9.1 без выбора папки
+
+В настройках, IPC и установщике компонента остался путь скачивания закреплённого ZIP. Удалены выбор папки и операция импорта. Уже установленная модель 0.9.0/0.9.1 используется из того же каталога. Обновлены RU/EN тексты и руководства.
+
+Из корня Windows 11 Home x64, Rust 1.98.1 MSVC, Node 24.19.0, pnpm 12.4.1. cargo fmt --manifest-path src-tauri/Cargo.toml --check, cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings и cargo test --locked --manifest-path src-tauri/Cargo.toml --quiet — код 0, 473 passed, 9 ignored. cargo test --locked --manifest-path src-tauri/Cargo.toml --lib translation::tests::native_translation_ -- --ignored --nocapture — код 0, 2 passed. Проверены продолжение загрузки с GitHub, отмена, отказ при изменённом двигателе, восстановление, повторный запуск и удаление. Тесты использовали опубликованный ZIP и отдельный профиль.
+
+pnpm exec tsc --noEmit и pnpm tauri build — код 0, I18N PASS: 551 keys, Finished 1 bundle. Сборка интерфейса содержит download_translation, строки и IPC импорта отсутствуют. 7z l -ba -slt и Get-FileHash — код 0, EXE ProductVersion 0.9.1, модели в NSIS нет. src-tauri/target/release/bundle/nsis/Glagol_0.9.1_x64-setup.exe, 10864076 байт, SHA-256 cce7f5153defe4ca4ef893e94e8f566744a444402eec36c3857790e7e9a16aba. Это новая локальная сборка по тому же пути. Ручной прогон данной сборки, подпись и публикация не выполнялись.
+
+pnpm runbook:test — код 0, 53 passed. T9 завершён, остальные активные серии сохранены.

@@ -8,16 +8,12 @@
     "ru": "Дождитесь завершения текущей операции с моделью перевода."
   },
   {
-    "en": "Import the translation model before enabling translation.",
-    "ru": "Импортируйте модель, чтобы включить перевод."
+    "en": "Install the translation model before enabling translation.",
+    "ru": "Установите модель, чтобы включить перевод."
   },
   {
     "en": "Translation requires local Russian dictation.",
     "ru": "Для перевода нужна локальная диктовка на русском."
-  },
-  {
-    "en": "Select the translation package folder",
-    "ru": "Выберите папку с комплектом перевода"
   },
   {
     "en": "The translation worker is unavailable in this build.",

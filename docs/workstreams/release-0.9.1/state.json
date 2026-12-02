@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "id": "release-0.9.1",
+  "title": "Публикация Glagol 0.9.1",
+  "status": "active",
+  "next": "R1",
+  "reason": null,
+  "claim": {
+    "owner": "Codex",
+    "at": "2026-12-02T20:20:20.220Z",
+    "branch": "codex/release-0.9.1-r1"
+  },
+  "links": [
+    "docs/workstreams/release-0.9.1/README.md",
+    "docs/workstreams/release-0.9.1/log.md",
+    "docs/runbooks/release.md"
+  ],
+  "steps": [
+    {
+      "id": "R1",
+      "title": "Подготовить проверенную сборку, заметки и релизный PR",
+      "status": "in_progress",
+      "depends_on": [],
+      "required": [
+        "build",
+        "manual",
+        "ci"
+      ],
+      "checks": [
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T20:21:06.593Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.1/log.md#r1-start",
+          "command": "Get-FileHash -Algorithm SHA256 and Get-Item on T9 Windows NSIS",
+          "output": "T9 verified installer 10,864,076 bytes, SHA-256 cce7f5153defe4ca4ef893e94e8f566744a444402eec36c3857790e7e9a16aba."
+        },
+        {
+          "id": "manual",
+          "status": "PASS",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-12-02T20:21:06.593Z",
+          "environment": {
+            "platform": "Windows, final local 0.9.1 T9 build"
+          },
+          "exit_code": null,
+          "evidence": "docs/workstreams/release-0.9.1/log.md#r1-start",
+          "command": "Maintainer manual check of 0.9.1 T9",
+          "output": "User reported the build works and authorized release. Individual scenarios were not reported."
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Подписать пакет обновления и опубликовать 0.9.1",
+      "status": "pending",
+      "depends_on": [
+        "R1"
+      ],
+      "required": [
+        "signature",
+        "published"
+      ],
+      "checks": []
+    }
+  ]
+}
