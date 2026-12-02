@@ -11,6 +11,14 @@ the per-session master logs under [`docs/day-logs/`](docs/day-logs/).
 
 ## [Unreleased]
 
+## [v0.9.1]
+
+[Release notes / Заметки о выпуске](docs/releases/v0.9.1.md).
+
+### Changed
+
+- Install Hy-MT3 from Dictation settings with a resumable download and automatic verification. / Установка Hy-MT3 из настроек диктовки с возобновляемой загрузкой и автоматической проверкой файлов.
+
 ## [v0.9.0]
 
 [Release notes / Заметки о выпуске](docs/releases/v0.9.0.md).

@@ -1,12 +1,13 @@
-//! Settings and native import dialog for the optional dictation translator.
+//! Settings, download and installation for the optional dictation translator.
+use std::cell::Cell;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc, Mutex,
 };
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{ipc::Channel, AppHandle, State, WebviewWindow};
-use tauri_plugin_dialog::DialogExt;
+use tauri::{ipc::Channel, State};
 
 use crate::{
     commands::dictation::{
@@ -15,12 +16,12 @@ use crate::{
     db::repository,
     i18n,
     state::AppState,
-    translation::{self, Error, ImportProgress, Status, Translation},
+    translation::{self, Error, InstallProgress, Status, Translation},
 };
 
 const SETTINGS_ERROR: &str = "Could not save or read translation settings.";
 const BUSY: &str = "Another translation component operation is in progress.";
-const REQUIRE_READY: &str = "Import the translation model before enabling translation.";
+const REQUIRE_READY: &str = "Install the translation model before enabling translation.";
 
 /// Serializes installation, removal and setting changes. Cancellation stays independent.
 #[derive(Default)]
@@ -29,9 +30,9 @@ pub struct TranslationControls {
     cancel: Mutex<Option<Arc<AtomicBool>>>,
 }
 
-struct ImportCancellation<'a>(&'a Mutex<Option<Arc<AtomicBool>>>);
+struct InstallCancellation<'a>(&'a Mutex<Option<Arc<AtomicBool>>>);
 
-impl Drop for ImportCancellation<'_> {
+impl Drop for InstallCancellation<'_> {
     fn drop(&mut self) {
         if let Ok(mut slot) = self.0.lock() {
             *slot = None;
@@ -45,9 +46,15 @@ pub struct TranslationSettings {
     enabled: bool,
     eligible: bool,
     status: Status,
-    model_bytes: u64,
+    download_bytes: u64,
+    partial_bytes: u64,
 }
 
+#[derive(Serialize)]
+pub struct DownloadProgress {
+    downloaded: u64,
+    total: u64,
+}
 fn message(source: &str) -> String {
     i18n::error(source.into())
 }
@@ -97,6 +104,7 @@ pub(crate) fn upgrade(
 pub async fn get_translation_settings(
     state: State<'_, AppState>,
     translation: State<'_, Translation>,
+    controls: State<'_, TranslationControls>,
 ) -> Result<TranslationSettings, String> {
     let (enabled, eligible) = {
         let conn = state.db.lock().map_err(|_| message(SETTINGS_ERROR))?;
@@ -108,9 +116,56 @@ pub async fn get_translation_settings(
     Ok(TranslationSettings {
         enabled,
         eligible,
-        status: translation.status().await,
-        model_bytes: translation::model_bytes().map_err(translate_error)?,
+        status: if controls.operation.try_lock().is_err() {
+            Status::Installing
+        } else {
+            translation.status().await
+        },
+        download_bytes: translation::download_bytes(),
+        partial_bytes: translation.partial_bytes(),
     })
+}
+
+#[tauri::command]
+pub async fn download_translation(
+    state: State<'_, AppState>,
+    translation: State<'_, Translation>,
+    controls: State<'_, TranslationControls>,
+    on_download: Channel<DownloadProgress>,
+    on_progress: Channel<InstallProgress>,
+) -> Result<(), String> {
+    let _operation = controls.operation.try_lock().map_err(|_| message(BUSY))?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    *controls.cancel.lock().map_err(|_| message(BUSY))? = Some(cancel.clone());
+    let _cancellation = InstallCancellation(&controls.cancel);
+    let total = translation::download_bytes();
+    let last = Cell::new(None::<Instant>);
+    let archive = translation
+        .download(&cancel, move |downloaded| {
+            let now = Instant::now();
+            if downloaded == total
+                || last
+                    .get()
+                    .is_none_or(|at| now.duration_since(at) >= Duration::from_millis(100))
+            {
+                last.set(Some(now));
+                let _ = on_download.send(DownloadProgress { downloaded, total });
+            }
+        })
+        .await;
+    let archive = match archive {
+        Ok(archive) => archive,
+        Err(_) if cancel.load(Ordering::Acquire) => return Ok(()),
+        Err(error) => return Err(i18n::error(error)),
+    };
+    finish_install(
+        &state,
+        translation
+            .install_archive(archive, cancel, move |progress| {
+                let _ = on_progress.send(progress);
+            })
+            .await,
+    )
 }
 
 #[tauri::command]
@@ -131,45 +186,9 @@ pub async fn set_translation_enabled(
     save_preference(&conn, enabled)
 }
 
-#[tauri::command]
-pub async fn import_translation(
-    app: AppHandle,
-    window: WebviewWindow,
-    state: State<'_, AppState>,
-    translation: State<'_, Translation>,
-    controls: State<'_, TranslationControls>,
-    on_progress: Channel<ImportProgress>,
-) -> Result<(), String> {
-    let _operation = controls.operation.try_lock().map_err(|_| message(BUSY))?;
-    if !Translation::is_supported() {
-        return Err(translate_error(Error::Unavailable));
-    }
-    // Only the native picker supplies a path. The webview cannot request an arbitrary path.
-    let (selected, selection) = tokio::sync::oneshot::channel();
-    app.dialog()
-        .file()
-        .set_parent(&window)
-        .set_title(message("Select the translation package folder"))
-        .pick_folder(move |path| {
-            let _ = selected.send(path);
-        });
-    let Some(folder) = selection.await.map_err(|_| translate_error(Error::Files))? else {
-        return Ok(());
-    };
-    let folder = folder
-        .into_path()
-        .map_err(|_| translate_error(Error::Files))?;
-    let cancel = Arc::new(AtomicBool::new(false));
-    *controls.cancel.lock().map_err(|_| message(BUSY))? = Some(cancel.clone());
-    let _cancellation = ImportCancellation(&controls.cancel);
-    let worker = folder.join(translation::EXECUTABLE);
-    match translation
-        .import(&folder, &worker, cancel, move |progress| {
-            let _ = on_progress.send(progress);
-        })
-        .await
-    {
-        // A successful import can enable the option only for the current local RU profile.
+fn finish_install(state: &AppState, result: Result<(), Error>) -> Result<(), String> {
+    match result {
+        // A successful install can enable the option only for the current local RU profile.
         Ok(()) => {
             let conn = state.db.lock().map_err(|_| message(SETTINGS_ERROR))?;
             if eligible(&conn)? {
@@ -183,7 +202,7 @@ pub async fn import_translation(
 }
 
 #[tauri::command]
-pub fn cancel_translation_import(controls: State<'_, TranslationControls>) -> Result<(), String> {
+pub fn cancel_translation_install(controls: State<'_, TranslationControls>) -> Result<(), String> {
     if let Some(cancel) = controls.cancel.lock().map_err(|_| message(BUSY))?.as_ref() {
         cancel.store(true, Ordering::Release);
     }

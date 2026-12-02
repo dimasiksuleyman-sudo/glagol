@@ -50,7 +50,7 @@ local dictation. Upgrades retain modes, server addresses, credentials and voices
   Choosing local recognition activates the selected model if its files are ready.
   Otherwise the settings show an action next to the mode selector.
 - **GigaAM v4 ONNX.** Choose `GigaAM v4 · CTC ONNX (INT8)` for Russian offline dictation with punctuation on the CPU. The model and runtime download when selected. **Help → Switch dictation models** shows where to select v4 or switch back to v3 CTC.
-- **Russian dictation → English text.** Download and extract the `Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip`. Import its folder under **Settings → Dictation → Translate dictation into English**. Glagol uses the optional Tencent Hy-MT3 1.8B model on the computer and delivers English using the usual shortcuts. The package requires about 1.35 GB and an AVX2 processor. [Download the Hy-MT3 package](https://github.com/dimasiksuleyman-sudo/glagol/releases/download/v0.9.0/Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip)
+- **Russian dictation → English text.** Under **Settings → Dictation → Translate dictation into English**, click **Download and enable**. Glagol installs the optional Tencent Hy-MT3 1.8B package (about 1.35 GB, requires AVX2). It then translates on your computer and inserts English using the usual shortcuts.
 - In **Organization server**, load and filter the model list or enter a model name.
   Glagol saves the profile only after the server accepts a short built-in audio test.
 - Dictation settings show the last catalog check and its date for saved server and
@@ -93,6 +93,7 @@ or accepts a model license.
 |---|---:|---:|
 | English dictation | 158.8 MB | 142.3 MB model |
 | Russian dictation (GigaAM v3) | 292.2–293.8 MB | 272.2–273.7 MB model |
+| Russian-to-English translation (Hy-MT3) | 1.35 GB | 1.35 GB |
 | English Silero TTS | 306.5 MB | **57.2 MB model** |
 | Russian Silero TTS | 394.8 MB | 145.4 MB model |
 
@@ -158,7 +159,7 @@ requests under their own terms and privacy policies.
 
 ### Development and validation
 
-The source version is **0.9.0**. [Release notes](docs/releases/v0.9.0.md)
+The source version is **0.9.1**. [Release notes](docs/releases/v0.9.1.md)
 
 Tauri 2, Rust, React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`,
 `pnpm tauri build`. [Architecture](PROJECT_STRUCTURE.md), [contributing](CONTRIBUTING.md),
@@ -167,7 +168,7 @@ Tauri 2, Rust, React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`,
 Working with AI agents or forking: [AGENTS.md](AGENTS.md) is the workflow and
 [docs/agents/handoff-prompt.md](docs/agents/handoff-prompt.md) a ready prompt to hand
 a task to any agent without it reading the whole codebase.
-The [release workstream](docs/workstreams/release-0.9.0/README.md) records the
+The [release workstream](docs/workstreams/release-0.9.1/README.md) records the
 Windows build and delivery checks.
 
 ## Русский
@@ -209,7 +210,7 @@ Windows build and delivery checks.
   При выборе локального распознавания готовая модель сразу становится активной.
   Если нужны файлы модели, действие появится рядом с выбором режима.
 - **GigaAM v4 ONNX.** Выберите `GigaAM v4 · CTC ONNX (INT8)` для русской офлайн-диктовки с пунктуацией на CPU. Веса и движок скачиваются по выбору. **Справка → Переключить модель диктовки** показывает, где выбрать v4 или вернуться к v3 CTC.
-- **Русская диктовка → английский текст.** Скачайте и распакуйте комплект Tencent Hy-MT3 1.8B. Импортируйте папку через **Настройки → Диктовка → Переводить диктовку на английский**. Для комплекта нужно около 1,35 ГБ и процессор с AVX2. Глагол переводит на компьютере и вставляет английский текст по привычному хоткею. [Скачать комплект Hy-MT3](https://github.com/dimasiksuleyman-sudo/glagol/releases/download/v0.9.0/Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip)
+- **Русская диктовка → английский текст.** Откройте **Настройки → Диктовка → Переводить диктовку на английский** и нажмите **«Скачать и включить»**. Глагол установит комплект Tencent Hy-MT3 1.8B (около 1,35 ГБ, нужен AVX2). Затем он будет переводить на компьютере и вставлять английский текст по привычному хоткею.
 - В режиме **«Сервер организации»** загрузите и отфильтруйте список моделей или
   введите имя. Глагол сохранит профиль после успешной проверки на встроенном аудио.
 - В настройках диктовки видны результат и дата проверки сохранённой серверной или
@@ -251,6 +252,7 @@ Python/PyTorch и словарей произношения. Начальную 
 |---|---:|---:|
 | Английская диктовка | 158,8 МБ | 142,3 МБ модель |
 | Русская диктовка (GigaAM v3) | 292,2–293,8 МБ | 272,2–273,7 МБ модель |
+| Перевод с русского на английский (Hy-MT3) | 1,35 ГБ | 1,35 ГБ |
 | Английская Silero | 306,5 МБ | **57,2 МБ модель** |
 | Русская Silero | 394,8 МБ | 145,4 МБ модель |
 
@@ -320,7 +322,7 @@ OS-ключи и согласие Silero. При смене интерфейса
 
 ### Разработка и проверка
 
-Версия исходников — **0.9.0**. Изменения описаны в [заметках о выпуске](docs/releases/v0.9.0.md).
+Версия исходников — **0.9.1**. [Заметки о выпуске](docs/releases/v0.9.1.md).
 Стек: Tauri 2, Rust,
 React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`, `pnpm tauri build`.
 [Архитектура](PROJECT_STRUCTURE.md), [вклад](CONTRIBUTING.md),
@@ -329,7 +331,7 @@ React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`, `pnpm tauri buil
 Работа с ИИ-агентами и форки: процесс — [AGENTS.md](AGENTS.md), готовый промпт для
 поручения задачи любому агенту без чтения всего кода —
 [docs/agents/handoff-prompt.md](docs/agents/handoff-prompt.md).
-Проверки сборки Windows и доставки ведутся в [серии релиза](docs/workstreams/release-0.9.0/README.md).
+Проверки сборки Windows и доставки ведутся в [серии релиза](docs/workstreams/release-0.9.1/README.md).
 
 Available for contract work / Доступен для контрактной работы — Rust/Tauri,
 voice/TTS/LLM applications: `kiss2tri@hotmail.com`.

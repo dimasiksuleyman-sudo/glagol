@@ -399,6 +399,150 @@
           "evidence": "docs/workstreams/dictation-translation/log.md#t7-user-manual"
         }
       ]
+    },
+    {
+      "id": "T8",
+      "title": "Штатное скачивание Hy-MT3 и сборка 0.9.1",
+      "status": "done",
+      "depends_on": [
+        "T7"
+      ],
+      "required": [
+        "checks",
+        "build"
+      ],
+      "checks": [
+        {
+          "id": "checks",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T18:58:07.362Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t8-complete",
+          "command": "cargo fmt --check, cargo clippy --locked --all-targets -- -D warnings, cargo test --locked --quiet, cargo test --locked --lib native_translation_download_resumes_and_installs -- --ignored --nocapture, pnpm exec tsc --noEmit, node scripts/i18n-check.mjs, pnpm build, pnpm runbook:test",
+          "output": "473 Rust tests passed and 9 ignored in the default run. The real GitHub range/resume integration test then passed. 552 i18n keys and 53 runbook tests passed."
+        },
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T18:58:07.362Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t8-complete",
+          "command": "pnpm tauri build, 7z l -ba -slt, Get-FileHash -Algorithm SHA256",
+          "output": "Finished 1 bundle. Glagol_0.9.1_x64-setup.exe 10,861,847 bytes. ProductVersion 0.9.1. Hy-MT3 files are outside the installer."
+        },
+        {
+          "id": "manual",
+          "status": "NOT_RUN",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-12-02T18:58:07.362Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": null,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t8-complete",
+          "command": "Install 0.9.1 and check the UI and both dictation shortcuts manually",
+          "output": "Maintainer handles manual checks. Local installer built. Publication and signing are outside this step."
+        },
+        {
+          "id": "user-manual",
+          "status": "PASS",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-12-02T19:42:32.113Z",
+          "environment": {
+            "platform": "Windows, local 0.9.1 T8 build"
+          },
+          "exit_code": null,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t8-user-manual",
+          "command": "User manual check of the T8 build",
+          "output": "User confirmed that the build works and saw the local import button. Individual scenarios were not reported."
+        }
+      ]
+    },
+    {
+      "id": "T9",
+      "title": "Оставить единственный способ установки Hy-MT3 и пересобрать 0.9.1",
+      "status": "done",
+      "depends_on": [
+        "T8"
+      ],
+      "required": [
+        "checks",
+        "build"
+      ],
+      "checks": [
+        {
+          "id": "checks",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T19:59:13.829Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t9-complete",
+          "command": "cargo fmt --check, cargo clippy --locked --all-targets -- -D warnings, cargo test --locked --quiet, cargo test --locked --lib translation::tests::native_translation_ -- --ignored --nocapture, pnpm exec tsc --noEmit, pnpm runbook:test",
+          "output": "473 default Rust tests passed. Two native Hy-MT3 tests passed: GitHub resume, installation, rejection of a modified worker, repair and removal. 53 runbook tests passed."
+        },
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T19:59:13.829Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t9-complete",
+          "command": "pnpm tauri build, 7z l -ba -slt, Get-FileHash -Algorithm SHA256, inspect built dist JavaScript",
+          "output": "Finished 1 bundle. Installer 10864076 bytes, EXE ProductVersion 0.9.1. Built settings include download_translation and have no folder import. Hy-MT3 is outside the installer."
+        },
+        {
+          "id": "manual",
+          "status": "NOT_RUN",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-12-02T19:59:13.829Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "rust": "1.98.1 MSVC",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": null,
+          "evidence": "docs/workstreams/dictation-translation/log.md#t9-complete",
+          "command": "Install the rebuilt 0.9.1 and open Dictation settings",
+          "output": "T8 manual report is recorded separately. The rebuilt installer stayed local."
+        }
+      ]
     }
   ]
 }

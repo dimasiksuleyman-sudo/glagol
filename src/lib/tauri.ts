@@ -318,19 +318,23 @@ export interface TranslationSettings {
   enabled: boolean;
   eligible: boolean;
   status: "missing" | "installing" | "ready" | "repair" | "unavailable";
-  model_bytes: number;
+  download_bytes: number;
+  partial_bytes: number;
 }
 
-export interface TranslationProgress { copied: number; total: number }
+export interface TranslationProgress { stage: "download" | "install"; bytes: number; total: number }
 
 export const getTranslationSettings = () => invoke<TranslationSettings>("get_translation_settings");
 export const setTranslationEnabled = (enabled: boolean) => invoke<void>("set_translation_enabled", { enabled });
-export const cancelTranslationImport = () => invoke<void>("cancel_translation_import");
+export const cancelTranslationInstall = () => invoke<void>("cancel_translation_install");
 export const removeTranslation = () => invoke<void>("remove_translation");
-export function importTranslation(onProgress: (progress: TranslationProgress) => void) {
-  const channel = new Channel<TranslationProgress>();
-  channel.onmessage = onProgress;
-  return invoke<void>("import_translation", { onProgress: channel });
+
+export function downloadTranslation(onProgress: (progress: TranslationProgress) => void) {
+  const onDownload = new Channel<{ downloaded: number; total: number }>();
+  onDownload.onmessage = ({ downloaded, total }) => onProgress({ stage: "download", bytes: downloaded, total });
+  const onInstall = new Channel<{ copied: number; total: number }>();
+  onInstall.onmessage = ({ copied, total }) => onProgress({ stage: "install", bytes: copied, total });
+  return invoke<void>("download_translation", { onDownload, onProgress: onInstall });
 }
 /** Mirrors `EngineOptions`/`EngineState` in `src-tauri/src/stt/local/mod.rs`. */
 export type LocalDevice = "cpu" | "gpu";

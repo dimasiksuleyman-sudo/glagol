@@ -2,14 +2,10 @@
   "schema_version": 1,
   "id": "release-0.9.0",
   "title": "Выпуск Glagol 0.9.0 с офлайн-переводом Hy-MT3",
-  "status": "active",
-  "next": "R1",
+  "status": "done",
+  "next": null,
   "reason": null,
-  "claim": {
-    "owner": "Codex",
-    "at": "2026-11-30T08:57:04.914Z",
-    "branch": "codex/release-0.9.0-r1"
-  },
+  "claim": null,
   "links": [
     "docs/workstreams/release-0.9.0/README.md",
     "docs/workstreams/release-0.9.0/log.md",
@@ -19,19 +15,68 @@
     {
       "id": "R1",
       "title": "Подготовить версию, проверенный комплект модели, установщик и релизный PR",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": [],
       "required": [
         "build",
         "package",
         "ci"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm tauri build",
+          "cwd": ".",
+          "at": "2026-11-30T09:06:19.075Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "node": "24.19.0",
+            "pnpm": "12.4.1",
+            "rust": "1.98.1 MSVC"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.0/log.md#r1-local-artifacts",
+          "output": "Finished 1 bundle. NSIS contains glagol.exe version 0.9.0 and pdfium.dll. Optional model and worker are separate."
+        },
+        {
+          "id": "package",
+          "status": "PASS",
+          "method": "command",
+          "command": "7z a -tzip -mx=0; 7z t; 7z l -ba -slt",
+          "cwd": ".",
+          "at": "2026-11-30T09:06:19.075Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "node": "24.19.0",
+            "pnpm": "12.4.1",
+            "rust": "1.98.1 MSVC"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.0/log.md#r1-local-artifacts",
+          "output": "Everything is Ok. Four pinned payload files. ZIP 1353583016 bytes, SHA-256 6b2240bbaa1bc8699d0680973db43314a0ecdfe9c157b9637eff9583b11840a1."
+        },
+        {
+          "id": "ci",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-30T09:09:22.690Z",
+          "command": "gh run view 46386729455 --repo dimasiksuleyman-sudo/glagol --json status,conclusion,headSha",
+          "environment": {
+            "service": "GitHub Actions, Windows"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.0/log.md#r1-merged",
+          "output": "PR 66 Quality gates (Windows) completed with success for 3756ea8. Merged into main at fa2f05b. The source tree matches the signed installer."
+        }
+      ]
     },
     {
       "id": "R2",
       "title": "Подписать обновление и проверить сценарии установки и перехода",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "R1"
       ],
@@ -39,19 +84,83 @@
         "signature",
         "upgrade"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "signature",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm tauri signer sign <installer>; verify.exe <pubkey> <signature> <installer>; node scripts/release-assets.mjs --dir <release-dir> --notes-file docs/releases/v0.9.0.notes.txt",
+          "cwd": ".",
+          "at": "2026-11-30T09:07:45.257Z",
+          "environment": {
+            "os": "Windows 11 Home x64 26300",
+            "node": "24.19.0",
+            "pnpm": "12.4.1"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.0/log.md#r2-local-signature",
+          "output": "Updater signature verified against the public key in tauri.conf.json. latest.json version, both URLs and notes match. SHA256SUMS.txt includes installer and optional kit."
+        },
+        {
+          "id": "upgrade",
+          "status": "PASS",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-11-30T09:15:56.361Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "profile": "existing Glagol installation"
+          },
+          "exit_code": null,
+          "evidence": "docs/workstreams/release-0.9.0/log.md#r2-manual-upgrade",
+          "command": "Maintainer ran the 0.9.0 installer on a PC with Glagol 0.8.0 and confirmed operation",
+          "output": "User reported 0.9.0 works. Registry and installed EXE show 0.9.0 in the previous install location. SHA-256 matches the EXE extracted from the signed setup."
+        },
+        {
+          "id": "clean-install",
+          "status": "NOT_RUN",
+          "method": "manual",
+          "cwd": ".",
+          "at": "2026-11-30T09:15:56.361Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "profile": "existing Glagol installation"
+          },
+          "exit_code": null,
+          "evidence": "docs/workstreams/release-0.9.0/log.md#r2-manual-upgrade",
+          "command": "First installation on a clean Windows profile",
+          "output": "The maintainer checked the existing installation. No separate clean Windows environment was available."
+        }
+      ]
     },
     {
       "id": "R3",
       "title": "Доставить релиз и проверить публичные артефакты",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "R2"
       ],
       "required": [
         "published"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "published",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-11-30T10:19:03.749Z",
+          "command": "verify-draft-090.ps1, gh release edit v0.9.0 --draft=false --latest=true, verify-public-090.ps1, git fetch origin tag v0.9.0",
+          "environment": {
+            "os": "Windows 11 x64",
+            "shell": "PowerShell 7",
+            "service": "GitHub Releases"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.0/log.md#r3-published",
+          "output": "v0.9.0 является latest. Хэши трёх публичных файлов и серверный SHA-256 Hy-MT3 совпали. Публичный ZIP вернул HTTP 206, скачан 1 байт. Тег совпал с main."
+        }
+      ]
     }
   ]
 }

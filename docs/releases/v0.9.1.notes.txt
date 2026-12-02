@@ -1,0 +1,3 @@
+Установите Hy-MT3 через «Настройки → Диктовка → Переводить диктовку на английский → Скачать и включить». Загрузку можно отменить и продолжить позже. Уже установленная модель сохраняется. Перевод работает офлайн.
+
+Install Hy-MT3 in Settings → Dictation → Translate dictation into English → Download and enable. You can cancel and resume the download. Existing installations carry over. Translation runs offline.

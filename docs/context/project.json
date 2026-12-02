@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-11-13T20:05:00.000Z",
+  "observed_at": "2026-11-30T10:19:03.749Z",
   "active_workstream": [
     "tts-qwen",
     "outlook-paste",
@@ -8,7 +8,7 @@
     "promotion",
     "fixes-0.7.1",
     "gigaam-v4",
-    "release-0.9.0"
+    "release-0.9.1"
   ],
   "links": [
     "AGENTS.md",
@@ -80,9 +80,9 @@
       "id": "published",
       "label": "Публикация",
       "status": "observed",
-      "summary": "GitHub Release v0.6.6 опубликован как latest (тег → merge e687e62, PR #52, CI success). Установщик 10355410 байт, SHA-256 6f48efde5c9852cbcaa2c603b10ee8a24292779c0a0d7e3b4f14a837c45392d2 совпал с SHA256SUMS; latest.json по адресу программы совпадает, заметки RU/EN целы; подпись проверена minisign встроенным ключом 82D55017631804B2.",
-      "observed_at": "2026-11-13T20:05:00.000Z",
-      "source": "docs/workstreams/filler-sounds/log.md"
+      "summary": "GitHub Release v0.9.0 опубликован как latest (PR №66, Windows CI success). v0.9.0 является latest. Хэши трёх публичных файлов и серверный SHA-256 Hy-MT3 совпали. Публичный ZIP вернул HTTP 206, скачан 1 байт. Тег совпал с main.",
+      "observed_at": "2026-11-30T10:19:03.749Z",
+      "source": "docs/workstreams/release-0.9.0/log.md#r3-published"
     },
     {
       "id": "qa-environment",
@@ -192,6 +192,12 @@
       "sha": "0dc78220a2eded7ec196bbd1749c71d025dc521c",
       "scope": "release",
       "ref": "refs/tags/v0.6.0"
+    },
+    {
+      "id": "release-0-9-0",
+      "sha": "fa2f05b62828fb12ccdfac3591d14423801232b8",
+      "scope": "release",
+      "ref": "refs/tags/v0.9.0"
     }
   ]
 }

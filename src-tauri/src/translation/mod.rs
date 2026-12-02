@@ -1,6 +1,7 @@
 //! Optional offline Russian-to-English translation component.
 mod worker;
 
+use crate::stt::local::{catalog, download};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -26,6 +27,13 @@ pub(crate) const EXECUTABLE: &str = "glagol-hy-mt3-worker.exe";
 const WORKER_SHA256: &str = "cc0860f0d1885b46ff602823ab2be80df88eac0b70ee8c9acdcd594d8f65695d";
 const ACTIVE: &str = "hy-mt3-1.8b-q4-k-m";
 const STAGING: &str = "hy-mt3-1.8b-q4-k-m.incoming";
+const DOWNLOAD: &str = "hy-mt3-download";
+const PACKAGE: catalog::Artifact = catalog::Artifact {
+    file: "Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip",
+    url: "https://github.com/dimasiksuleyman-sudo/glagol/releases/download/v0.9.0/Glagol-Hy-MT3-1.8B-Q4-windows-x64.zip",
+    bytes: 1_353_583_016,
+    sha256: "6b2240bbaa1bc8699d0680973db43314a0ecdfe9c157b9637eff9583b11840a1",
+};
 const MAX_WORKER_BYTES: u64 = 64 * 1024 * 1024;
 const START_TIMEOUT: Duration = Duration::from_secs(15);
 const TRANSLATE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -42,14 +50,13 @@ pub enum Status {
 }
 
 #[derive(Clone, Copy, Serialize)]
-pub struct ImportProgress {
+pub struct InstallProgress {
     pub copied: u64,
     pub total: u64,
 }
 
-/// Space required by the model files, excluding the worker.
-pub fn model_bytes() -> Result<u64, Error> {
-    Ok(manifest()?.payload.values().map(|file| file.bytes).sum())
+pub fn download_bytes() -> u64 {
+    PACKAGE.bytes
 }
 
 /// Stable errors for callers. No paths, requests, or replies cross this boundary.
@@ -61,7 +68,7 @@ pub enum Error {
     Files,
     #[error("The translation component failed verification.")]
     Integrity,
-    #[error("The translation component import was cancelled.")]
+    #[error("The translation component installation was cancelled.")]
     Cancelled,
     #[error("The translation input is empty or too long.")]
     Input,
@@ -88,7 +95,7 @@ struct Artifact {
 pub struct Translation {
     root: PathBuf,
     slot: Arc<Mutex<Option<Worker>>>,
-    importing: Arc<AtomicBool>,
+    installing: Arc<AtomicBool>,
 }
 
 impl Translation {
@@ -97,7 +104,7 @@ impl Translation {
         Self {
             root,
             slot: Arc::default(),
-            importing: Arc::default(),
+            installing: Arc::default(),
         }
     }
 
@@ -109,11 +116,7 @@ impl Translation {
         Err(Error::Unavailable)
     }
 
-    pub(crate) fn is_supported() -> bool {
-        Self::pin().is_ok()
-    }
-
-    /// Checks whether an imported Hy-MT3 directory exists before upgrading preferences.
+    /// Checks whether an installed Hy-MT3 directory exists before upgrading preferences.
     pub(crate) fn has_installation(&self) -> Result<bool, Error> {
         Ok(directory_exists(&self.root)? && directory_exists(&self.root.join(ACTIVE))?)
     }
@@ -134,7 +137,7 @@ impl Translation {
         };
         let guard = match self.slot.clone().try_lock_owned() {
             Ok(guard) => guard,
-            Err(_) if self.importing.load(Ordering::Acquire) => return Status::Installing,
+            Err(_) if self.installing.load(Ordering::Acquire) => return Status::Installing,
             Err(_) => self.slot.clone().lock_owned().await,
         };
         let root = self.root.clone();
@@ -156,14 +159,57 @@ impl Translation {
         .unwrap_or(Status::Repair)
     }
 
-    /// Imports the Hy-MT3 payload and a worker built with the pin approved at compile time.
-    /// Cancellation is checked during file copies and before activation.
-    pub async fn import(
+    pub fn partial_bytes(&self) -> u64 {
+        let directory = self.root.join(DOWNLOAD);
+        if !matches!(directory_exists(&self.root), Ok(true))
+            || !matches!(directory_exists(&directory), Ok(true))
+        {
+            return 0;
+        }
+        fs::symlink_metadata(directory.join(format!("{}.part", PACKAGE.file)))
+            .ok()
+            .filter(|meta| meta.is_file() && !is_link(meta))
+            .map_or(0, |meta| meta.len().min(PACKAGE.bytes))
+    }
+
+    /// Downloads the pinned ZIP with the same resume and integrity checks as local STT.
+    pub async fn download(
         &self,
-        payload: &Path,
-        executable: &Path,
+        cancel: &AtomicBool,
+        progress: impl Fn(u64),
+    ) -> Result<PathBuf, String> {
+        Self::pin().map_err(|error| error.to_string())?;
+        let stage = self.root.join(DOWNLOAD);
+        for folder in [&self.root, &stage] {
+            if !directory_exists(folder).map_err(|error| error.to_string())? {
+                fs::create_dir_all(folder).map_err(|_| Error::Files.to_string())?;
+            }
+        }
+        let archive = stage.join(PACKAGE.file);
+        let partial = stage.join(format!("{}.part", PACKAGE.file));
+        for path in [&archive, &partial] {
+            match fs::symlink_metadata(path) {
+                Ok(meta) if meta.is_file() && !is_link(&meta) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                _ => return Err(Error::Files.to_string()),
+            }
+        }
+        let client = reqwest::Client::builder()
+            .connect_timeout(Duration::from_secs(15))
+            .read_timeout(Duration::from_secs(30))
+            .https_only(true)
+            .user_agent("Glagol local-model downloader")
+            .build()
+            .map_err(|_| Error::Files.to_string())?;
+        download::fetch(&client, &PACKAGE, &stage, cancel, progress).await?;
+        Ok(archive)
+    }
+
+    pub async fn install_archive(
+        &self,
+        path: PathBuf,
         cancel: Arc<AtomicBool>,
-        progress: impl FnMut(ImportProgress) + Send + 'static,
+        progress: impl FnMut(InstallProgress) + Send + 'static,
     ) -> Result<(), Error> {
         let pin = Self::pin()?;
         let mut guard = self.slot.clone().lock_owned().await;
@@ -172,20 +218,20 @@ impl Translation {
             worker.shutdown().await;
         }
         let root = self.root.clone();
-        let payload = payload.to_path_buf();
-        let executable = executable.to_path_buf();
-        self.importing.store(true, Ordering::Release);
-        let importing = Importing(self.importing.clone());
+        self.installing.store(true, Ordering::Release);
+        let installing = Installing(self.installing.clone());
         tokio::task::spawn_blocking(move || {
             let _guard = guard;
-            let _importing = importing;
-            install(&root, &payload, &executable, pin, &cancel, progress)
+            let _installing = installing;
+            install_from_zip(&root, &path, pin, &cancel, progress)?;
+            let _ = remove_directory(&root.join(DOWNLOAD));
+            Ok(())
         })
         .await
         .map_err(|_| Error::Files)?
     }
 
-    /// Stops the process and removes this component's active and interrupted imports.
+    /// Stops the process and removes this component's active files and interrupted downloads.
     pub async fn remove(&self) -> Result<(), Error> {
         let mut guard = self.slot.clone().lock_owned().await;
         if let Some(worker) = guard.take() {
@@ -198,6 +244,7 @@ impl Translation {
                 return Ok(());
             }
             remove_directory(&root.join(STAGING))?;
+            remove_directory(&root.join(DOWNLOAD))?;
             remove_directory(&root.join(ACTIVE))
         })
         .await
@@ -248,9 +295,9 @@ impl Translation {
     }
 }
 
-struct Importing(Arc<AtomicBool>);
+struct Installing(Arc<AtomicBool>);
 
-impl Drop for Importing {
+impl Drop for Installing {
     fn drop(&mut self) {
         self.0.store(false, Ordering::Release);
     }
@@ -267,24 +314,34 @@ fn manifest() -> Result<Manifest, Error> {
     serde_json::from_str(MANIFEST).map_err(|_| Error::Integrity)
 }
 
-fn install(
+fn install_from_zip(
     root: &Path,
-    payload: &Path,
-    executable: &Path,
+    path: &Path,
     pin: &str,
     cancel: &AtomicBool,
-    mut progress: impl FnMut(ImportProgress),
+    mut progress: impl FnMut(InstallProgress),
 ) -> Result<(), Error> {
     let bundle = manifest()?;
-    let worker_bytes = open_artifact(executable, None)?.1;
+    let (file, _) = open_artifact(path, Some(PACKAGE.bytes))?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|_| Error::Integrity)?;
+    if archive.len() != bundle.payload.len() + 1 {
+        return Err(Error::Integrity);
+    }
+    let worker_bytes = archive
+        .by_name(EXECUTABLE)
+        .map_err(|_| Error::Integrity)?
+        .size();
+    if worker_bytes == 0 || worker_bytes > MAX_WORKER_BYTES {
+        return Err(Error::Integrity);
+    }
     let total = bundle.payload.values().map(|file| file.bytes).sum::<u64>() + worker_bytes;
     let mut copied = 0;
     let mut reported = 0;
-    progress(ImportProgress { copied, total });
+    progress(InstallProgress { copied, total });
     let mut advance = |bytes| {
         copied += bytes;
         if copied - reported >= 4 * 1024 * 1024 {
-            progress(ImportProgress { copied, total });
+            progress(InstallProgress { copied, total });
             reported = copied;
         }
     };
@@ -299,19 +356,27 @@ fn install(
     fs::create_dir(&stage).map_err(|_| Error::Files)?;
     let result = (|| {
         for (name, artifact) in bundle.payload {
-            copy_verified(
-                &payload.join(&name),
+            let entry = archive.by_name(&name).map_err(|_| Error::Integrity)?;
+            if !entry.is_file() || entry.size() != artifact.bytes {
+                return Err(Error::Integrity);
+            }
+            write_verified(
+                entry,
                 &stage.join(name),
-                Some(artifact.bytes),
+                artifact.bytes,
                 &artifact.sha256,
                 cancel,
                 &mut advance,
             )?;
         }
-        copy_verified(
-            executable,
+        let entry = archive.by_name(EXECUTABLE).map_err(|_| Error::Integrity)?;
+        if !entry.is_file() {
+            return Err(Error::Integrity);
+        }
+        write_verified(
+            entry,
             &stage.join(EXECUTABLE),
-            Some(worker_bytes),
+            worker_bytes,
             pin,
             cancel,
             &mut advance,
@@ -328,7 +393,7 @@ fn install(
     })();
     let cleanup = remove_directory(&stage);
     result.and(cleanup)?;
-    progress(ImportProgress {
+    progress(InstallProgress {
         copied: total,
         total,
     });
@@ -384,15 +449,14 @@ fn open_artifact(path: &Path, expected_bytes: Option<u64>) -> Result<(File, u64)
     Ok((file, bytes))
 }
 
-fn copy_verified(
-    source: &Path,
+fn write_verified(
+    mut input: impl Read,
     destination: &Path,
-    bytes: Option<u64>,
+    bytes: u64,
     expected: &str,
     cancel: &AtomicBool,
-    advance: &mut impl FnMut(u64),
+    advance: &mut dyn FnMut(u64),
 ) -> Result<(), Error> {
-    let (mut input, bytes) = open_artifact(source, bytes)?;
     let output = File::create_new(destination).map_err(|_| Error::Files)?;
     let mut output = std::io::BufWriter::new(output);
     let mut hash = Sha256::new();
@@ -461,10 +525,52 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "requires the released Hy-MT3 ZIP and its public download URL"]
+    async fn native_translation_download_resumes_and_installs() {
+        let archive = PathBuf::from(std::env::var_os("GLAGOL_HY_MT3_ARCHIVE").unwrap());
+        let profile =
+            Profile(std::env::temp_dir().join(format!("Glagol тест {}", uuid::Uuid::new_v4())));
+        let directory = profile.0.join(DOWNLOAD);
+        fs::create_dir_all(&directory).unwrap();
+        let component = Translation::new(profile.0.clone());
+        let first_bytes = PACKAGE.bytes - 65_536;
+        let partial = directory.join(format!("{}.part", PACKAGE.file));
+        let mut file = File::create_new(partial).unwrap();
+        let mut source = File::open(archive).unwrap().take(first_bytes);
+        assert_eq!(std::io::copy(&mut source, &mut file).unwrap(), first_bytes);
+        drop(file);
+        assert_eq!(component.partial_bytes(), first_bytes);
+        let cancel = Arc::new(AtomicBool::new(true));
+        assert!(component.download(&cancel, |_| {}).await.is_err());
+        assert_eq!(component.partial_bytes(), first_bytes);
+        assert_eq!(component.status().await, Status::Missing);
+
+        cancel.store(false, Ordering::Release);
+        let offset = std::cell::Cell::new(None);
+        let archive = component
+            .download(&cancel, |bytes| {
+                if offset.get().is_none() {
+                    offset.set(Some(bytes));
+                }
+            })
+            .await
+            .unwrap();
+        assert_eq!(offset.get(), Some(first_bytes));
+        component
+            .install_archive(archive, cancel, |_| {})
+            .await
+            .unwrap();
+        assert_eq!(component.status().await, Status::Ready);
+        assert!(!directory.exists());
+        component.remove().await.unwrap();
+        assert_eq!(component.status().await, Status::Missing);
+        eprintln!("Hy-MT3 PASS: public range resume, package and payload verification, install and removal");
+    }
+
+    #[tokio::test]
     #[ignore = "requires the Hy-MT3 package and its matching build pin"]
     async fn native_translation_component() {
-        let payload = PathBuf::from(std::env::var_os("GLAGOL_HY_MT3_PACKAGE").unwrap());
-        let executable = payload.join(EXECUTABLE);
+        let archive = PathBuf::from(std::env::var_os("GLAGOL_HY_MT3_ARCHIVE").unwrap());
         let profile =
             Profile(std::env::temp_dir().join(format!("Glagol тест {}", uuid::Uuid::new_v4())));
         fs::create_dir(&profile.0).unwrap();
@@ -475,7 +581,7 @@ mod tests {
         assert_eq!(component.status().await, Status::Missing);
         assert!(matches!(
             component
-                .import(&payload, &executable, cancel.clone(), |_| {})
+                .install_archive(archive.clone(), cancel.clone(), |_| {})
                 .await,
             Err(Error::Cancelled)
         ));
@@ -484,7 +590,7 @@ mod tests {
         let stop_copy = cancel.clone();
         assert!(matches!(
             component
-                .import(&payload, &executable, cancel.clone(), move |progress| {
+                .install_archive(archive.clone(), cancel.clone(), move |progress| {
                     if progress.copied > 0 {
                         stop_copy.store(true, Ordering::Release);
                     }
@@ -496,14 +602,14 @@ mod tests {
         assert!(!root.join(STAGING).exists());
         cancel.store(false, Ordering::Release);
 
-        // Remnants from an interrupted import must never become active files.
+        // Remnants from an interrupted installation must never become active files.
         fs::create_dir_all(root.join(STAGING)).unwrap();
         fs::write(root.join(STAGING).join("model.bin"), "partial").unwrap();
         fs::write(root.join("other-component"), "preserve").unwrap();
         let reports = Arc::new(std::sync::Mutex::new(Vec::new()));
         let channel = reports.clone();
         component
-            .import(&payload, &executable, cancel.clone(), move |progress| {
+            .install_archive(archive.clone(), cancel.clone(), move |progress| {
                 channel.lock().unwrap().push(progress);
             })
             .await
@@ -554,10 +660,10 @@ mod tests {
         );
 
         component
-            .import(&payload, &executable, cancel.clone(), |_| {})
+            .install_archive(archive.clone(), cancel.clone(), |_| {})
             .await
             .unwrap();
-        let path = root.join(ACTIVE).join("LICENSE.txt");
+        let path = root.join(ACTIVE).join(EXECUTABLE);
         let mut corrupt = fs::read(&path).unwrap();
         corrupt[0] ^= 1;
         fs::write(&path, corrupt).unwrap();
@@ -566,19 +672,19 @@ mod tests {
             component.translate(sample).await,
             Err(Error::Integrity)
         ));
-        // An unpinned executable must fail before it can replace the repairable install.
-        let impostor = profile.0.join("impostor.exe");
-        fs::write(&impostor, "wrong executable").unwrap();
+        // A modified archive must fail before it can replace the repairable install.
+        let invalid = profile.0.join("invalid.zip");
+        fs::write(&invalid, "invalid archive").unwrap();
         assert!(matches!(
             component
-                .import(&payload, &impostor, cancel.clone(), |_| {})
+                .install_archive(invalid, cancel.clone(), |_| {})
                 .await,
             Err(Error::Integrity)
         ));
         assert_eq!(component.status().await, Status::Repair);
         assert!(!root.join(STAGING).exists());
         component
-            .import(&payload, &executable, cancel, |_| {})
+            .install_archive(archive, cancel, |_| {})
             .await
             .unwrap();
         assert_eq!(component.status().await, Status::Ready);
