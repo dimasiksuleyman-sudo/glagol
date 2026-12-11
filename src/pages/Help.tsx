@@ -1,6 +1,7 @@
 import { t } from "@/i18n";
 import { useI18n, usePreferences } from "@/contexts/PreferencesContext";
-import { useState } from "react";
+import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AudioLines, Bell, ChevronRight, ClipboardPaste, FileUp, Gauge, Headset, History, Library, Mic, Stethoscope, Volume2, Archive,
@@ -11,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { getTipsState, setTipsEnabled } from "@/lib/tips";
 import { TOURS, tourLink, type Tour, type TourId } from "@/lib/tours";
 
 /** Topics grouped like the app: dictation, text to speech, general. */
@@ -19,7 +21,6 @@ const GROUPS: { title: "dictation" | "Text to speech" | "General"; ids: TourId[]
   { title: "Text to speech", ids: ["synthesize", "voice", "tts_engine", "reading_style", "strip_brackets", "pronunciation", "speech_preview", "ai_normalization", "library", "tts_off"] },
   { title: "General", ids: ["backup", "updates", "diagnostics"] },
 ];
-import { setTipsEnabled, tipsEnabled } from "@/lib/tips";
 
 const ICONS: Record<TourId, LucideIcon> = {
   dictate: Mic, speed: Gauge, gigaam_onnx: Cpu, microphone: Headset, insert_mode: ClipboardPaste, history: History,
@@ -35,12 +36,30 @@ export function Help() {
   useI18n();
   const navigate = useNavigate();
   const { preferences } = usePreferences();
-  const [tips, setTips] = useState(tipsEnabled);
+  const [tips, setTips] = useState<boolean | null>(null);
+  const [savingTips, setSavingTips] = useState(false);
   const ttsEnabled = preferences?.tts_enabled ?? true;
 
-  function toggleTips(enabled: boolean) {
-    setTipsEnabled(enabled);
-    setTips(enabled);
+  useEffect(() => {
+    let active = true;
+    getTipsState().then(state => {
+      if (active) setTips(!state.disabled);
+    }).catch(() => {
+      if (active) toast.error(t("helpTipsLoadError"));
+    });
+    return () => { active = false; };
+  }, []);
+
+  async function toggleTips(enabled: boolean) {
+    setSavingTips(true);
+    try {
+      const state = await setTipsEnabled(enabled);
+      setTips(!state.disabled);
+    } catch {
+      toast.error(t("saveError"));
+    } finally {
+      setSavingTips(false);
+    }
   }
 
   return <div className="space-y-6">
@@ -54,7 +73,7 @@ export function Help() {
           <label htmlFor="help-tips" className="text-sm font-medium">{t("helpTipsSwitch")}</label>
           <p className="text-xs text-muted-foreground">{t("helpTipsNote")}</p>
         </div>
-        <Switch id="help-tips" checked={tips} onCheckedChange={toggleTips} />
+        <Switch id="help-tips" checked={tips ?? false} disabled={tips === null || savingTips} onCheckedChange={toggleTips} />
       </CardContent>
     </Card>
     {GROUPS.map(group => <section key={group.title} className="space-y-2">

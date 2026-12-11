@@ -2,14 +2,10 @@
   "schema_version": 1,
   "id": "release-0.9.1",
   "title": "Публикация Glagol 0.9.1",
-  "status": "active",
-  "next": "R1",
+  "status": "done",
+  "next": null,
   "reason": null,
-  "claim": {
-    "owner": "Codex",
-    "at": "2026-12-02T20:20:20.220Z",
-    "branch": "codex/release-0.9.1-r1"
-  },
+  "claim": null,
   "links": [
     "docs/workstreams/release-0.9.1/README.md",
     "docs/workstreams/release-0.9.1/log.md",
@@ -19,7 +15,7 @@
     {
       "id": "R1",
       "title": "Подготовить проверенную сборку, заметки и релизный PR",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": [],
       "required": [
         "build",
@@ -54,13 +50,27 @@
           "evidence": "docs/workstreams/release-0.9.1/log.md#r1-start",
           "command": "Maintainer manual check of 0.9.1 T9",
           "output": "User reported the build works and authorized release. Individual scenarios were not reported."
+        },
+        {
+          "id": "ci",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T20:29:42.686Z",
+          "environment": {
+            "service": "GitHub Actions, Windows"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.1/log.md#r1-ci",
+          "command": "gh run watch 46962443578 --repo dimasiksuleyman-sudo/glagol --exit-status",
+          "output": "Quality gates (Windows) success. NSIS build, Rust fmt/clippy/tests, TypeScript and runbook checks passed for PR 67."
         }
       ]
     },
     {
       "id": "R2",
       "title": "Подписать пакет обновления и опубликовать 0.9.1",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "R1"
       ],
@@ -68,7 +78,37 @@
         "signature",
         "published"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "signature",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T20:32:21.783Z",
+          "environment": {
+            "os": "Windows 11 Home x64, PowerShell 7"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.1/log.md#r2-signed-draft",
+          "command": "pnpm tauri signer sign, node scripts/release-assets.mjs, verify.exe, verify-release-091.ps1 -Draft",
+          "output": "Updater signature verified for both Windows targets against the v0.9.0 public key. All three staged asset hashes and sizes match."
+        },
+        {
+          "id": "published",
+          "status": "PASS",
+          "method": "command",
+          "cwd": ".",
+          "at": "2026-12-02T20:33:18.028Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "service": "GitHub Releases"
+          },
+          "exit_code": 0,
+          "evidence": "docs/workstreams/release-0.9.1/log.md#r2-published",
+          "command": "gh release edit v0.9.1 --draft=false --latest=true, verify-release-091.ps1, git fetch origin tag v0.9.1",
+          "output": "GitHub v0.9.1 is latest. Public installer, latest.json and SHA256SUMS.txt match the local assets. The published tag matches main. Existing Hy-MT3 asset responds to a public range request."
+        }
+      ]
     }
   ]
 }

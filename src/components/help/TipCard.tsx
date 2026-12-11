@@ -2,10 +2,11 @@ import { t } from "@/i18n";
 import { useI18n, usePreferences } from "@/contexts/PreferencesContext";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Lightbulb } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { dismissTip, pickTip } from "@/lib/tips";
+import { dismissTip, getTipsState, pickTip } from "@/lib/tips";
 import { getTour, tourLink, type TourId } from "@/lib/tours";
 import {
   getDictationSettings, getRecognitionsMinutes, getSpeechSettings, getUpdateSettings,
@@ -22,6 +23,7 @@ export function TipCard() {
   const { preferences } = usePreferences();
   const [tipId, setTipId] = useState<TourId | null>(null);
   const [dontShowAgain, setDontShowAgain] = useState(false);
+  const [saving, setSaving] = useState(false);
   const ttsEnabled = preferences?.tts_enabled ?? true;
 
   // Pick once per visit to the screen: the card must not jump between tips.
@@ -29,9 +31,9 @@ export function TipCard() {
     let disposed = false;
     void (async () => {
       try {
-        const [dictation, minutes, updates, speech, models, engine, documents] = await Promise.all([
+        const [dictation, minutes, updates, speech, models, engine, documents, tips] = await Promise.all([
           getDictationSettings(), getRecognitionsMinutes(), getUpdateSettings(), getSpeechSettings(),
-          localModelsStatus(), localEngineState(), ttsEnabled ? listDocuments() : Promise.resolve([]),
+          localModelsStatus(), localEngineState(), ttsEnabled ? listDocuments() : Promise.resolve([]), getTipsState(),
         ]);
         const model = models.models.find(m => m.id === speech.profile.model);
         const recommendationPending = speech.active_mode === "local" && model?.provider === "gigaam"
@@ -39,7 +41,7 @@ export function TipCard() {
         const picked = pickTip({
           ttsEnabled, historyEnabled: dictation.history_enabled, documents: documents.length, minutes,
           recommendationPending, autoCheck: updates.autoCheck,
-        });
+        }, tips);
         if (!disposed) setTipId(picked);
       } catch {
         // No tip when the facts cannot be read.
@@ -52,14 +54,20 @@ export function TipCard() {
   const tour = getTour(tipId);
   if (!tipId || !tour) return null;
 
-  const close = () => {
-    dismissTip(tipId, dontShowAgain);
-    setTipId(null);
-  };
-  const show = () => {
-    close();
-    const link = tourLink(tour, ttsEnabled);
-    navigate(link.route, { state: link.state });
+  const close = async (showTour: boolean) => {
+    setSaving(true);
+    try {
+      await dismissTip(tipId, dontShowAgain);
+      setTipId(null);
+      if (showTour) {
+        const link = tourLink(tour, ttsEnabled);
+        navigate(link.route, { state: link.state });
+      }
+    } catch {
+      toast.error(t("saveError"));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40" role="note">
@@ -71,10 +79,10 @@ export function TipCard() {
       </div>
     </div>
     <div className="flex flex-wrap items-center gap-2">
-      <Button size="sm" onClick={show}>{t("helpShow")}</Button>
-      <Button size="sm" variant="outline" onClick={close}>{t("helpGotIt")}</Button>
+      <Button size="sm" disabled={saving} onClick={() => void close(true)}>{t("helpShow")}</Button>
+      <Button size="sm" variant="outline" disabled={saving} onClick={() => void close(false)}>{t("helpGotIt")}</Button>
       <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-        <input type="checkbox" checked={dontShowAgain} onChange={e => setDontShowAgain(e.target.checked)} className="h-4 w-4" />
+        <input type="checkbox" checked={dontShowAgain} disabled={saving} onChange={e => setDontShowAgain(e.target.checked)} className="h-4 w-4" />
         {t("helpDontShowTips")}
       </label>
     </div>

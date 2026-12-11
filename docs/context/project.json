@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_at": "2026-11-30T10:19:03.749Z",
+  "observed_at": "2026-12-02T20:33:18.028Z",
   "active_workstream": [
     "tts-qwen",
     "outlook-paste",
@@ -8,7 +8,7 @@
     "promotion",
     "fixes-0.7.1",
     "gigaam-v4",
-    "release-0.9.1"
+    "release-0.9.2"
   ],
   "links": [
     "AGENTS.md",
@@ -80,9 +80,9 @@
       "id": "published",
       "label": "Публикация",
       "status": "observed",
-      "summary": "GitHub Release v0.9.0 опубликован как latest (PR №66, Windows CI success). v0.9.0 является latest. Хэши трёх публичных файлов и серверный SHA-256 Hy-MT3 совпали. Публичный ZIP вернул HTTP 206, скачан 1 байт. Тег совпал с main.",
-      "observed_at": "2026-11-30T10:19:03.749Z",
-      "source": "docs/workstreams/release-0.9.0/log.md#r3-published"
+      "summary": "Glagol v0.9.1 опубликован как latest. PR №67 слит, Windows CI PR успешен. Подтверждены тег, публичный подписанный установщик, latest.json, SHA-256 и доступность комплекта Hy-MT3 из 0.9.0.",
+      "observed_at": "2026-12-02T20:33:18.028Z",
+      "source": "docs/workstreams/release-0.9.1/log.md#r2-published"
     },
     {
       "id": "qa-environment",
@@ -198,6 +198,12 @@
       "sha": "fa2f05b62828fb12ccdfac3591d14423801232b8",
       "scope": "release",
       "ref": "refs/tags/v0.9.0"
+    },
+    {
+      "id": "release-0-9-1",
+      "sha": "da7a50a3ad0c744c36d3c01dc4949515a1ba91f3",
+      "scope": "release",
+      "ref": "refs/tags/v0.9.1"
     }
   ]
 }

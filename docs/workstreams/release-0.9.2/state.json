@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "release-0.9.2",
+  "title": "Публикация Глагола 0.9.2",
+  "status": "active",
+  "next": "R1",
+  "reason": null,
+  "claim": {
+    "owner": "Codex",
+    "at": "2026-12-11T12:51:00.841Z",
+    "branch": "codex/release-0.9.2-r1"
+  },
+  "links": [
+    "docs/workstreams/release-0.9.2/README.md",
+    "docs/workstreams/release-0.9.2/log.md"
+  ],
+  "steps": [
+    {
+      "id": "R1",
+      "title": "Собрать установщик и подготовить исходники 0.9.2",
+      "status": "in_progress",
+      "depends_on": [],
+      "required": [
+        "nsis",
+        "gates"
+      ],
+      "checks": []
+    },
+    {
+      "id": "R2",
+      "title": "Подписать и опубликовать обновление после зелёного CI",
+      "status": "pending",
+      "depends_on": [
+        "R1"
+      ],
+      "required": [
+        "ci",
+        "signature",
+        "published"
+      ],
+      "checks": []
+    }
+  ]
+}

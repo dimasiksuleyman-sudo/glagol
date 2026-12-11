@@ -11,6 +11,14 @@ the per-session master logs under [`docs/day-logs/`](docs/day-logs/).
 
 ## [Unreleased]
 
+## [v0.9.2]
+
+[Release notes / Заметки о выпуске](docs/releases/v0.9.2.md).
+
+### Fixed
+
+- «Did you know?» picks a random relevant topic. Dismissed topics stay hidden after updates. / «Знаете ли вы?» случайно выбирает подходящую тему. Закрытые темы больше не появляются, в том числе после обновления.
+
 ## [v0.9.1]
 
 [Release notes / Заметки о выпуске](docs/releases/v0.9.1.md).

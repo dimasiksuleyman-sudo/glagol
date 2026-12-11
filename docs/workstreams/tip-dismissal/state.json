@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "id": "tip-dismissal",
+  "title": "Запоминание закрытых подсказок",
+  "status": "done",
+  "next": null,
+  "reason": null,
+  "claim": null,
+  "links": [
+    "docs/workstreams/tip-dismissal/README.md",
+    "docs/workstreams/tip-dismissal/log.md"
+  ],
+  "steps": [
+    {
+      "id": "T1",
+      "title": "Сохранять закрытые подсказки между запусками",
+      "status": "done",
+      "depends_on": [],
+      "required": [
+        "regression",
+        "frontend",
+        "rust"
+      ],
+      "checks": [
+        {
+          "id": "regression",
+          "status": "PASS",
+          "method": "command",
+          "command": "python -X utf8 .scratch/check_tips.py",
+          "cwd": ".",
+          "at": "2026-12-11T09:06:11.115Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "PASS speed: failed write, Got it, reload, next weekly topic, Show, disable all and re-enable",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        },
+        {
+          "id": "frontend",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm exec tsc --noEmit; pnpm build",
+          "cwd": ".",
+          "at": "2026-12-11T09:06:11.115Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "I18N PASS: 552 keys with matching parameters; built in 13.12s",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        },
+        {
+          "id": "rust",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo fmt --manifest-path src-tauri/Cargo.toml --check; cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings; cargo test --manifest-path src-tauri/Cargo.toml",
+          "cwd": ".",
+          "at": "2026-12-11T09:06:11.115Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "474 passed; 0 failed; 9 ignored",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "title": "Выбирать случайную подходящую тему с учётом истории профиля",
+      "status": "done",
+      "depends_on": [
+        "T1"
+      ],
+      "required": [
+        "selection",
+        "frontend",
+        "persistence"
+      ],
+      "checks": [
+        {
+          "id": "selection",
+          "status": "PASS",
+          "method": "command",
+          "command": "node .scratch/tip-selection.mjs",
+          "cwd": ".",
+          "at": "2026-12-11T12:48:40.290Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "node": "v24.19.0"
+          },
+          "exit_code": 0,
+          "output": "PASS 3 eligible topics, exclusion, cadence, exhausted topics, disabled tips, fresh profile",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        },
+        {
+          "id": "frontend",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm exec tsc --noEmit; pnpm build",
+          "cwd": ".",
+          "at": "2026-12-11T12:48:40.290Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "node": "v24.19.0"
+          },
+          "exit_code": 0,
+          "output": "I18N PASS: 552 keys; built in 8.02s",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        },
+        {
+          "id": "persistence",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --manifest-path src-tauri/Cargo.toml dismissal_survives_restart_and_stale_webview_history",
+          "cwd": ".",
+          "at": "2026-12-11T12:48:40.290Z",
+          "environment": {
+            "os": "Windows 11 Home x64",
+            "node": "v24.19.0"
+          },
+          "exit_code": 0,
+          "output": "1 passed; 0 failed; 482 filtered out",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        }
+      ]
+    }
+  ]
+}
