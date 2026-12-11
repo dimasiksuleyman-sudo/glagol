@@ -1,14 +1,14 @@
-# Glagol user guide — 0.9.2
+# Glagol user guide — 0.9.3
 
 [Русский](USER_GUIDE.ru.md) · [README](README.md)
 
 Glagol reads English and Russian documents aloud and turns dictation into text.
-This guide describes [Glagol 0.9.2](docs/releases/v0.9.2.md).
+This guide describes [Glagol 0.9.3](docs/releases/v0.9.3.md).
 The GitHub link at the bottom of the sidebar opens the author's profile in your browser.
 
 ## Installation
 
-Windows 10/11 x64 is required. Run `Glagol_0.9.2_x64-setup.exe`.
+Windows 10/11 x64 is required. Run `Glagol_0.9.3_x64-setup.exe`.
 The installer offers English and Russian, starts with Windows' language and uses
 English as fallback. The unsigned installer may trigger SmartScreen: check the
 artifact's source and SHA-256 before choosing More info → Run anyway. Installation
@@ -67,8 +67,9 @@ Components and license.
 Help collects short steps for common tasks in Dictation, Text to speech and General
 groups. Show opens the right screen and highlights the real button or switch; Got it, a
 click outside the hint or Esc closes it. A «Did you know?» card on Synthesize, Dictation
-and Library picks a random topic about a relevant feature you have not used yet.
-Cards appear at most once a week in the first month, then once a month. Got it or Show
+and Library rotates through relevant topics in random order. Reopening Glagol, including
+from the tray, shows a different topic if one is available. After you dismiss a card,
+the next one can appear in a week during the first month or in a month thereafter. Got it or Show
 dismisses the topic for this profile, including after restarts and updates. A fresh
 installation with a new profile starts with all topics available. To turn off all tips, use the card’s
 checkbox or the Show tips switch in Help. What you have seen is stored only on this computer.

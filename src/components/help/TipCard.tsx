@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Lightbulb } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { dismissTip, getTipsState, pickTip } from "@/lib/tips";
+import { dismissTip, presentTip } from "@/lib/tips";
 import { getTour, tourLink, type TourId } from "@/lib/tours";
 import {
   getDictationSettings, getRecognitionsMinutes, getSpeechSettings, getUpdateSettings,
@@ -17,7 +17,7 @@ import {
  * «Did you know?» card. Stays until closed — no timers: one tip a week during
  * the first month, then once a month, only about features not used yet.
  */
-export function TipCard() {
+export function TipCard({ opening }: { opening: string }) {
   useI18n();
   const navigate = useNavigate();
   const { preferences } = usePreferences();
@@ -26,30 +26,31 @@ export function TipCard() {
   const [saving, setSaving] = useState(false);
   const ttsEnabled = preferences?.tts_enabled ?? true;
 
-  // Pick once per visit to the screen: the card must not jump between tips.
+  // One opening can include several routes or StrictMode mounts.
   useEffect(() => {
     let disposed = false;
     void (async () => {
       try {
-        const [dictation, minutes, updates, speech, models, engine, documents, tips] = await Promise.all([
+        const [dictation, minutes, updates, speech, models, engine, documents] = await Promise.all([
           getDictationSettings(), getRecognitionsMinutes(), getUpdateSettings(), getSpeechSettings(),
-          localModelsStatus(), localEngineState(), ttsEnabled ? listDocuments() : Promise.resolve([]), getTipsState(),
+          localModelsStatus(), localEngineState(), ttsEnabled ? listDocuments() : Promise.resolve([]),
         ]);
         const model = models.models.find(m => m.id === speech.profile.model);
         const recommendationPending = speech.active_mode === "local" && model?.provider === "gigaam"
           && (model.id !== engine.recommendation.model || engine.options.device !== engine.recommendation.device);
-        const picked = pickTip({
+        if (disposed) return;
+        const picked = await presentTip({
           ttsEnabled, historyEnabled: dictation.history_enabled, documents: documents.length, minutes,
+          defaultMicrophone: !dictation.device, ctrlWinAvailable: dictation.ctrl_win_supported && !dictation.ctrl_win,
           recommendationPending, autoCheck: updates.autoCheck,
-        }, tips);
+        }, opening);
         if (!disposed) setTipId(picked);
       } catch {
         // No tip when the facts cannot be read.
       }
     })();
     return () => { disposed = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [opening, ttsEnabled]);
 
   const tour = getTour(tipId);
   if (!tipId || !tour) return null;

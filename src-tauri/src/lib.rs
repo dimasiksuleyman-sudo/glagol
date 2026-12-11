@@ -331,6 +331,7 @@ pub fn run() {
             commands::updates::check_for_update,
             commands::updates::install_update,
             commands::tips::help_tips,
+            commands::tips::present_help_tip,
             commands::preferences::get_preferences,
             commands::preferences::set_ui_language,
             commands::preferences::migrate_legacy_voice,

@@ -1580,7 +1580,7 @@ dependencies = [
 
 [[package]]
 name = "glagol"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "anyhow",
  "arboard",
@@ -1589,6 +1589,7 @@ dependencies = [
  "docx-rust",
  "encoding_rs",
  "enigo",
+ "fastrand",
  "flate2",
  "fs2",
  "hound",
