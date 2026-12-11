@@ -132,6 +132,7 @@ export const en = {
   helpIntro: "Short steps for common tasks. Show opens the right screen and highlights the button.",
   helpShow: "Show",
   helpGotIt: "Got it",
+  helpTipsLoadError: "Could not load the tips setting.",
   helpTipTitle: "Did you know?",
   helpTipsSwitch: "Show tips",
   helpTipsNote: "Once a week in the first month, then once a month, and only about features you haven't used yet.",

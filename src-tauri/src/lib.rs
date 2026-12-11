@@ -330,6 +330,7 @@ pub fn run() {
             commands::updates::mark_update_reminder_shown,
             commands::updates::check_for_update,
             commands::updates::install_update,
+            commands::tips::help_tips,
             commands::preferences::get_preferences,
             commands::preferences::set_ui_language,
             commands::preferences::migrate_legacy_voice,

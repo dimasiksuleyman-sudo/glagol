@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import type { TourId } from "./tours";
 
 /** Features whose use is remembered so tips do not repeat what the user already does. */
@@ -6,8 +7,8 @@ export type Feature = "preview" | "backup" | "library";
 interface TipsState {
   disabled: boolean;
   /** First dismissal: during the first month tips come weekly, then monthly. */
-  firstDismissedAt?: string;
-  lastDismissedAt?: string;
+  firstDismissedAt: number | null;
+  lastDismissedAt: number | null;
   seen: TourId[];
 }
 
@@ -25,7 +26,7 @@ const STATE_KEY = "glagol.tips";
 const FEATURES_KEY = "glagol.usedFeatures";
 const DAY = 24 * 60 * 60 * 1000;
 
-// In priority order; a tip is shown only while it is relevant.
+// Each eligible topic has an equal chance of being shown.
 const TIPS: { id: TourId; relevant: (c: TipContext) => boolean }[] = [
   { id: "dictate", relevant: c => c.minutes === 0 },
   { id: "speed", relevant: c => c.recommendationPending },
@@ -52,11 +53,44 @@ function write(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Storage unavailable: tips simply start over next time.
+    // Feature usage is best effort.
   }
 }
 
-const getState = (): TipsState => read<TipsState>(STATE_KEY, { disabled: false, seen: [] });
+// Older versions kept ISO dates and acknowledged tour IDs in the WebView.
+function legacyState(): TipsState | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(STATE_KEY) ?? "null");
+    if (!value || typeof value !== "object") return null;
+    const timestamp = (date: unknown) => {
+      const millis = typeof date === "string" ? Date.parse(date) : NaN;
+      return Number.isFinite(millis) ? millis : null;
+    };
+    return {
+      disabled: value.disabled === true,
+      seen: TIPS.map(tip => tip.id).filter(id => Array.isArray(value.seen) && value.seen.includes(id)),
+      firstDismissedAt: timestamp(value.firstDismissedAt),
+      lastDismissedAt: timestamp(value.lastDismissedAt),
+    };
+  } catch {
+    return null;
+  }
+}
+
+type TipAction = { kind: "dismiss"; id: TourId; disable: boolean } | { kind: "setEnabled"; enabled: boolean };
+
+async function helpTips(action?: TipAction): Promise<TipsState> {
+  const legacy = legacyState();
+  const state = await invoke<TipsState>("help_tips", { legacy, action });
+  if (legacy) {
+    try { localStorage.removeItem(STATE_KEY); } catch { /* SQLite already has the state. */ }
+  }
+  return state;
+}
+
+export const getTipsState = () => helpTips();
+export const dismissTip = (id: TourId, disable: boolean) => helpTips({ kind: "dismiss", id, disable });
+export const setTipsEnabled = (enabled: boolean) => helpTips({ kind: "setEnabled", enabled });
 
 export function markFeatureUsed(feature: Feature): void {
   write(FEATURES_KEY, { ...read<Record<string, boolean>>(FEATURES_KEY, {}), [feature]: true });
@@ -66,32 +100,15 @@ export function isFeatureUsed(feature: Feature): boolean {
   return Boolean(read<Record<string, boolean>>(FEATURES_KEY, {})[feature]);
 }
 
-export const tipsEnabled = () => !getState().disabled;
-
-export function setTipsEnabled(enabled: boolean): void {
-  write(STATE_KEY, { ...getState(), disabled: !enabled });
-}
-
 /** The tip to show now, or null (disabled, too early, or nothing new to tell). */
-export function pickTip(context: TipContext, now = new Date()): TourId | null {
-  const state = getState();
+export function pickTip(context: TipContext, state: TipsState, now = Date.now()): TourId | null {
   if (state.disabled) return null;
-  if (state.lastDismissedAt) {
-    const firstMonth = !state.firstDismissedAt || now.getTime() - new Date(state.firstDismissedAt).getTime() < 30 * DAY;
+  if (state.lastDismissedAt !== null) {
+    const firstMonth = state.firstDismissedAt === null || now - state.firstDismissedAt < 30 * DAY;
     const interval = (firstMonth ? 7 : 30) * DAY;
-    if (now.getTime() - new Date(state.lastDismissedAt).getTime() < interval) return null;
+    if (now - state.lastDismissedAt < interval) return null;
   }
-  return TIPS.find(tip => !state.seen.includes(tip.id) && tip.relevant(context))?.id ?? null;
-}
-
-/** The user closed a tip; optionally turn tips off. */
-export function dismissTip(id: TourId, disableAll = false, now = new Date()): void {
-  const state = getState();
-  write(STATE_KEY, {
-    ...state,
-    disabled: state.disabled || disableAll,
-    seen: [...new Set([...state.seen, id])],
-    firstDismissedAt: state.firstDismissedAt ?? now.toISOString(),
-    lastDismissedAt: now.toISOString(),
-  });
+  const eligible = TIPS.filter(tip => !state.seen.includes(tip.id) && tip.relevant(context));
+  if (eligible.length === 0) return null;
+  return eligible[Math.floor(Math.random() * eligible.length)].id;
 }
