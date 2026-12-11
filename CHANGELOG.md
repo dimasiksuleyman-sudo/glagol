@@ -11,6 +11,10 @@ the per-session master logs under [`docs/day-logs/`](docs/day-logs/).
 
 ## [Unreleased]
 
+## [v0.9.3]
+
+[Release notes / Заметки о выпуске](docs/releases/v0.9.3.md).
+
 ### Fixed
 
 - Opening Glagol again, including from the tray, rotates to a different eligible tip. / При повторном запуске и открытии из трея Глагол показывает другую подходящую подсказку.

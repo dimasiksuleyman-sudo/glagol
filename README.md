@@ -159,7 +159,7 @@ requests under their own terms and privacy policies.
 
 ### Development and validation
 
-The source version is **0.9.2**. [Release notes](docs/releases/v0.9.2.md)
+The source version is **0.9.3**. [Release notes](docs/releases/v0.9.3.md)
 
 Tauri 2, Rust, React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`,
 `pnpm tauri build`. [Architecture](PROJECT_STRUCTURE.md), [contributing](CONTRIBUTING.md),
@@ -168,7 +168,7 @@ Tauri 2, Rust, React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`,
 Working with AI agents or forking: [AGENTS.md](AGENTS.md) is the workflow and
 [docs/agents/handoff-prompt.md](docs/agents/handoff-prompt.md) a ready prompt to hand
 a task to any agent without it reading the whole codebase.
-The [release workstream](docs/workstreams/release-0.9.2/README.md) records the
+The [release workstream](docs/workstreams/release-0.9.3/README.md) records the
 Windows build and delivery checks.
 
 ## Русский
@@ -322,7 +322,7 @@ OS-ключи и согласие Silero. При смене интерфейса
 
 ### Разработка и проверка
 
-Версия исходников — **0.9.2**. [Заметки о выпуске](docs/releases/v0.9.2.md).
+Версия исходников — **0.9.3**. [Заметки о выпуске](docs/releases/v0.9.3.md).
 Стек: Tauri 2, Rust,
 React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`, `pnpm tauri build`.
 [Архитектура](PROJECT_STRUCTURE.md), [вклад](CONTRIBUTING.md),
@@ -331,7 +331,7 @@ React 19, TypeScript, SQLite. `pnpm install --frozen-lockfile`, `pnpm tauri buil
 Работа с ИИ-агентами и форки: процесс — [AGENTS.md](AGENTS.md), готовый промпт для
 поручения задачи любому агенту без чтения всего кода —
 [docs/agents/handoff-prompt.md](docs/agents/handoff-prompt.md).
-Проверки сборки Windows и доставки ведутся в [серии релиза](docs/workstreams/release-0.9.2/README.md).
+Проверки сборки Windows и доставки ведутся в [серии релиза](docs/workstreams/release-0.9.3/README.md).
 
 Available for contract work / Доступен для контрактной работы — Rust/Tauri,
 voice/TTS/LLM applications: `kiss2tri@hotmail.com`.

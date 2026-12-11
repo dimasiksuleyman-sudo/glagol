@@ -1,6 +1,6 @@
 [package]
 name = "glagol"
-version = "0.9.2"
+version = "0.9.3"
 description = "English and Russian dictation and optional offline speech synthesis"
 authors = ["Glagol Contributors"]
 edition = "2021"
