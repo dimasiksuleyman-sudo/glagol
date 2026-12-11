@@ -1,0 +1,3 @@
+Карточка «Знаете ли вы?» выбирает случайную подсказку из подходящих. После нажатия «Понятно» эта тема больше не появится в вашем профиле, в том числе после перезапуска или обновления Глагола.
+
+The “Did you know?” card picks a random relevant tip. Choose “Got it” to dismiss that topic for your profile, including after restarting or updating Glagol.
