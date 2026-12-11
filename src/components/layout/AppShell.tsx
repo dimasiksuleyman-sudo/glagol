@@ -3,6 +3,7 @@ import { useI18n } from "@/contexts/PreferencesContext";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AudioLines, CircleHelp, ExternalLink, Library, Mic, Settings } from "lucide-react";
+import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { toast } from "sonner";
 
@@ -49,6 +50,14 @@ export function AppShell() {
   const { error, preferences } = usePreferences();
   const navigate = useNavigate();
   const location = useLocation();
+  const [opening, setOpening] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    let active = true;
+    const subscription = listen("main-window-reopened", () => {
+      if (active) setOpening(crypto.randomUUID());
+    }, { target: "main" });
+    return () => { active = false; void subscription.then(stop => stop()); };
+  }, []);
   const [version, setVersion] = useState<string | null>(null);
 
   useEffect(() => {
@@ -142,7 +151,7 @@ export function AppShell() {
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-2xl px-8 py-10">
           {error && <p role="alert" className="mb-4 text-destructive">{error}</p>}
-          {TIP_ROUTES.includes(location.pathname) && <div className="mb-6"><TipCard key={location.pathname} /></div>}
+          {TIP_ROUTES.includes(location.pathname) && <div className="mb-6"><TipCard key={opening} opening={opening} /></div>}
           <Outlet />
         </div>
       </main>

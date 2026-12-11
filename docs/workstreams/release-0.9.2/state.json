@@ -2,14 +2,10 @@
   "schema_version": 1,
   "id": "release-0.9.2",
   "title": "Публикация Глагола 0.9.2",
-  "status": "active",
-  "next": "R1",
+  "status": "done",
+  "next": null,
   "reason": null,
-  "claim": {
-    "owner": "Codex",
-    "at": "2026-12-11T12:51:00.841Z",
-    "branch": "codex/release-0.9.2-r1"
-  },
+  "claim": null,
   "links": [
     "docs/workstreams/release-0.9.2/README.md",
     "docs/workstreams/release-0.9.2/log.md"
@@ -18,18 +14,47 @@
     {
       "id": "R1",
       "title": "Собрать установщик и подготовить исходники 0.9.2",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": [],
       "required": [
         "nsis",
         "gates"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "nsis",
+          "status": "PASS",
+          "method": "command",
+          "command": "pnpm tauri build",
+          "cwd": ".",
+          "at": "2026-12-11T12:54:29.682Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "Finished 1 bundle: Glagol_0.9.2_x64-setup.exe, 10868912 bytes; SHA-256 0038196029991b8dd4c78184c244d20c26ac83a3cdd513a0b9d788b65e9c3a74",
+          "evidence": "docs/workstreams/release-0.9.2/log.md"
+        },
+        {
+          "id": "gates",
+          "status": "PASS",
+          "method": "command",
+          "command": "node scripts/check-version.mjs; pnpm runbook:check; pnpm release:test",
+          "cwd": ".",
+          "at": "2026-12-11T12:54:29.682Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "Glagol 0.9.2: package, Tauri and Cargo versions match. runbook-check OK (35 series); 4 release tests pass.",
+          "evidence": "docs/workstreams/release-0.9.2/log.md"
+        }
+      ]
     },
     {
       "id": "R2",
       "title": "Подписать и опубликовать обновление после зелёного CI",
-      "status": "pending",
+      "status": "done",
       "depends_on": [
         "R1"
       ],
@@ -38,7 +63,50 @@
         "signature",
         "published"
       ],
-      "checks": []
+      "checks": [
+        {
+          "id": "ci",
+          "status": "PASS",
+          "method": "command",
+          "command": "gh run watch 48786372073 --exit-status",
+          "cwd": ".",
+          "at": "2026-12-11T13:00:30.320Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "Quality gates (Windows) pass, 6m52s",
+          "evidence": "docs/workstreams/release-0.9.2/log.md#published"
+        },
+        {
+          "id": "signature",
+          "status": "PASS",
+          "method": "command",
+          "command": "prepare-assets.ps1",
+          "cwd": ".",
+          "at": "2026-12-11T13:00:30.320Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "PASS updater signature (v0.9.1 public key); verified Windows targets",
+          "evidence": "docs/workstreams/release-0.9.2/log.md#published"
+        },
+        {
+          "id": "published",
+          "status": "PASS",
+          "method": "command",
+          "command": "verify-release.ps1 -Commit a8db28bbe0af26b2ffee634ea04f71c333d29b54",
+          "cwd": ".",
+          "at": "2026-12-11T13:00:30.320Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "v0.9.2 latest; three public downloads matched SHA-256; updater manifest points to v0.9.2",
+          "evidence": "docs/workstreams/release-0.9.2/log.md#published"
+        }
+      ]
     }
   ]
 }

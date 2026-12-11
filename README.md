@@ -79,7 +79,7 @@ local dictation. Upgrades retain modes, server addresses, credentials and voices
   Library, rename, localized player, 0.5–2× playback, WAV export and backups.
   Existing recordings and their metadata remain usable.
 - Settings in Dictation, Text to speech and General tabs; built-in Help with short steps,
-  Show buttons that highlight the real control, and optional «Did you know?» tips. Each card picks a relevant topic at random. **Got it** dismisses it for this profile, including after updates.
+  Show buttons that highlight the real control, and optional «Did you know?» tips. Opening Glagol or bringing it back from the tray rotates through relevant tips in random order. **Got it** dismisses it for this profile, including after updates.
 
 ### Install only the components you need
 
@@ -239,7 +239,7 @@ Windows build and delivery checks.
   Библиотека, переименование, локализованный плеер, скорость 0.5–2×, экспорт и бэкапы.
   Старые записи и метаданные остаются доступны.
 - Настройки на вкладках «Диктовка», «Озвучка» и «Общие»; встроенная «Справка» с короткими
-  шагами, кнопкой «Показать», подсвечивающей нужный элемент, и подсказками «Знаете ли вы?». Тема выбирается случайно из подходящих. После **«Понятно»** она больше не появится в этом профиле, даже после обновления.
+  шагами, кнопкой «Показать», подсвечивающей нужный элемент, и подсказками «Знаете ли вы?». При запуске и открытии из трея подходящие темы чередуются в случайном порядке. После **«Понятно»** она больше не появится в этом профиле, даже после обновления.
 
 ### Только нужные компоненты
 

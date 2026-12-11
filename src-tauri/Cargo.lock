@@ -1589,6 +1589,7 @@ dependencies = [
  "docx-rust",
  "encoding_rs",
  "enigo",
+ "fastrand",
  "flate2",
  "fs2",
  "hound",

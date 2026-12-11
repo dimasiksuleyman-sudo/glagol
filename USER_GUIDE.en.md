@@ -67,8 +67,9 @@ Components and license.
 Help collects short steps for common tasks in Dictation, Text to speech and General
 groups. Show opens the right screen and highlights the real button or switch; Got it, a
 click outside the hint or Esc closes it. A «Did you know?» card on Synthesize, Dictation
-and Library picks a random topic about a relevant feature you have not used yet.
-Cards appear at most once a week in the first month, then once a month. Got it or Show
+and Library rotates through relevant topics in random order. Reopening Glagol, including
+from the tray, shows a different topic if one is available. After you dismiss a card,
+the next one can appear in a week during the first month or in a month thereafter. Got it or Show
 dismisses the topic for this profile, including after restarts and updates. A fresh
 installation with a new profile starts with all topics available. To turn off all tips, use the card’s
 checkbox or the Show tips switch in Help. What you have seen is stored only on this computer.

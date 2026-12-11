@@ -29,3 +29,18 @@
 - `python -X utf8 .scratch/check_tips.py` — PASS. Карточка в Edge с подменой IPC, сценарии T1 повторены с фиксированным выбором первой темы.
 - `cargo test --manifest-path src-tauri/Cargo.toml dismissal_survives_restart_and_stale_webview_history` — 1 passed. Файловая SQLite, повторное открытие базы с устаревшей историей WebView. Обновление установленного приложения через NSIS — NOT_RUN.
 - `pnpm exec tsc --noEmit` — без ошибок; `pnpm build` — I18N PASS: 552 keys, built in 8.02s; `pnpm runbook:test` — 53 pass.
+
+## 2026-12-11T13:15:49.142Z — T3
+
+Пользователь сообщил об обновлении и повторяющейся при включении карточке. В 0.9.2 выбор не учитывает показ до нажатия кнопки, а повторный запуск из трея лишь открывает существующее окно. Проверить оба пути. Ветка codex/tip-dismissal-t3 от origin/main, миграция схемы не требуется.
+
+## 2026-12-11T13:24:38.776Z — T3 проверен
+
+SQLite хранит отдельно закрытые темы и текущий случайный порядок показов. При новом открытии окна или новом процессе тема меняется. При навигации в том же окне выбор сохраняется. Добавлены две существующие темы для подходящих настроек микрофона и Ctrl+Win. Номер схемы базы прежний. Исправлен и путь повторного запуска через single-instance.
+
+Windows 11 x64, из корня рабочего дерева. Команды завершились с кодом 0:
+- `cargo fmt --manifest-path src-tauri/Cargo.toml --check`, `cargo clippy --manifest-path src-tauri/Cargo.toml --offline --all-targets -- -D warnings`, `cargo test --manifest-path src-tauri/Cargo.toml --locked` (локальный CARGO_TARGET_DIR). Новые тесты открывают файловую базу повторно и проверяют границу случайных циклов, формат 0.9.2, единственную тему и обработку «Понятно».
+- `pnpm exec tsc --noEmit`, `pnpm build` — I18N PASS 552, Vite built. `pnpm runbook:test` — 53 pass.
+- `pnpm tauri build --debug --no-bundle --config .scratch/tips-qa.json` и `python -X utf8 .scratch/check-native-tips.py`. Реальные WebView2, SQLite и обработчик второго процесса. Отдельный идентификатор приложения, синтетический профиль, русский экран «Озвучить». Три запуска процесса, сверка текста карточки и БД, закрытие окна в трей и повторный вызов того же EXE. Сбои тестового подключения при первоначальной навигации обработаны повторной попыткой. Последний прогон: microphone, voice, synthesize, ctrl_win, history, speed, updates, synthesize, voice, microphone, speed, updates. PASS 12 показов и 7 тем без соседних повторов. После «Понятно» и перезапуска карточка отсутствует. Установленный профиль пользователя не участвовал.
+
+Пользователь разрешил публичный выпуск 0.9.3.

@@ -1125,10 +1125,12 @@ pub(crate) fn set_tray_recording(app: &AppHandle, recording: bool) {
 /// window may be hidden (closed to tray), minimized, or already visible — each
 /// step is best-effort so any starting state ends up shown and focused.
 pub fn show_main_window(app: &AppHandle) {
+    use tauri::Emitter;
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        let _ = window.emit_to("main", "main-window-reopened", ());
     }
 }
 

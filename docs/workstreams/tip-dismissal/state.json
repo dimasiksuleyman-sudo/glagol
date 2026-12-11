@@ -125,6 +125,63 @@
           "evidence": "docs/workstreams/tip-dismissal/log.md"
         }
       ]
+    },
+    {
+      "id": "T3",
+      "title": "Чередовать подсказки при перезапуске и возврате из трея",
+      "status": "done",
+      "depends_on": [
+        "T2"
+      ],
+      "required": [
+        "rotation",
+        "ui",
+        "build"
+      ],
+      "checks": [
+        {
+          "id": "rotation",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo test --manifest-path src-tauri/Cargo.toml --locked",
+          "cwd": ".",
+          "at": "2026-12-11T13:24:38.776Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "485 library tests, 476 passed, 9 ignored; rotation and dismissal tests passed",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        },
+        {
+          "id": "ui",
+          "status": "PASS",
+          "method": "command",
+          "command": "python -X utf8 .scratch/check-native-tips.py",
+          "cwd": ".",
+          "at": "2026-12-11T13:24:38.776Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "PASS 12 observed cards, 7 distinct topics, no consecutive repeats. PASS dismissed card remains hidden after process restart",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        },
+        {
+          "id": "build",
+          "status": "PASS",
+          "method": "command",
+          "command": "cargo fmt --manifest-path src-tauri/Cargo.toml --check; cargo clippy --manifest-path src-tauri/Cargo.toml --offline --all-targets -- -D warnings; pnpm exec tsc --noEmit; pnpm build",
+          "cwd": ".",
+          "at": "2026-12-11T13:24:38.776Z",
+          "environment": {
+            "os": "Windows 11 Home x64"
+          },
+          "exit_code": 0,
+          "output": "Rust fmt/clippy and TypeScript passed. 552 i18n keys; Vite built",
+          "evidence": "docs/workstreams/tip-dismissal/log.md"
+        }
+      ]
     }
   ]
 }

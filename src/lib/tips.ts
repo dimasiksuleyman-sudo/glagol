@@ -16,6 +16,8 @@ interface TipsState {
 export interface TipContext {
   ttsEnabled: boolean;
   historyEnabled: boolean;
+  defaultMicrophone: boolean;
+  ctrlWinAvailable: boolean;
   documents: number;
   minutes: number;
   recommendationPending: boolean;
@@ -24,12 +26,13 @@ export interface TipContext {
 
 const STATE_KEY = "glagol.tips";
 const FEATURES_KEY = "glagol.usedFeatures";
-const DAY = 24 * 60 * 60 * 1000;
 
-// Each eligible topic has an equal chance of being shown.
+// The native selector rotates these relevant topics across window openings.
 const TIPS: { id: TourId; relevant: (c: TipContext) => boolean }[] = [
   { id: "dictate", relevant: c => c.minutes === 0 },
   { id: "speed", relevant: c => c.recommendationPending },
+  { id: "microphone", relevant: c => c.defaultMicrophone },
+  { id: "ctrl_win", relevant: c => c.ctrlWinAvailable },
   { id: "history", relevant: c => !c.historyEnabled && c.minutes > 0 },
   { id: "synthesize", relevant: c => c.ttsEnabled && c.documents === 0 },
   { id: "voice", relevant: c => c.ttsEnabled && !isFeatureUsed("preview") },
@@ -79,15 +82,16 @@ function legacyState(): TipsState | null {
 
 type TipAction = { kind: "dismiss"; id: TourId; disable: boolean } | { kind: "setEnabled"; enabled: boolean };
 
-async function helpTips(action?: TipAction): Promise<TipsState> {
+async function withLegacy<T>(command: string, args: Record<string, unknown>): Promise<T> {
   const legacy = legacyState();
-  const state = await invoke<TipsState>("help_tips", { legacy, action });
+  const state = await invoke<T>(command, { ...args, legacy });
   if (legacy) {
     try { localStorage.removeItem(STATE_KEY); } catch { /* SQLite already has the state. */ }
   }
   return state;
 }
 
+const helpTips = (action?: TipAction) => withLegacy<TipsState>("help_tips", { action });
 export const getTipsState = () => helpTips();
 export const dismissTip = (id: TourId, disable: boolean) => helpTips({ kind: "dismiss", id, disable });
 export const setTipsEnabled = (enabled: boolean) => helpTips({ kind: "setEnabled", enabled });
@@ -100,15 +104,8 @@ export function isFeatureUsed(feature: Feature): boolean {
   return Boolean(read<Record<string, boolean>>(FEATURES_KEY, {})[feature]);
 }
 
-/** The tip to show now, or null (disabled, too early, or nothing new to tell). */
-export function pickTip(context: TipContext, state: TipsState, now = Date.now()): TourId | null {
-  if (state.disabled) return null;
-  if (state.lastDismissedAt !== null) {
-    const firstMonth = state.firstDismissedAt === null || now - state.firstDismissedAt < 30 * DAY;
-    const interval = (firstMonth ? 7 : 30) * DAY;
-    if (now - state.lastDismissedAt < interval) return null;
-  }
-  const eligible = TIPS.filter(tip => !state.seen.includes(tip.id) && tip.relevant(context));
-  if (eligible.length === 0) return null;
-  return eligible[Math.floor(Math.random() * eligible.length)].id;
+/** SQLite remembers both the current rotation and the permanently dismissed topics. */
+export function presentTip(context: TipContext, opening: string): Promise<TourId | null> {
+  const candidates = TIPS.filter(tip => tip.relevant(context)).map(tip => tip.id);
+  return withLegacy("present_help_tip", { candidates, opening });
 }
